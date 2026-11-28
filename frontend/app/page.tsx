@@ -21,6 +21,7 @@ function StatIcon({ kind }: { kind: "words" | "sentences" | "verses" | "global" 
 }
 const STAT_KINDS: Record<string, "words" | "sentences" | "verses"> = { "Dictionary entries": "words", "Example sentences": "sentences", "Bible verses": "verses" };
 const RESOURCES = [
+  { href: "/zomi-language", title: "About the Zomi language", note: "Zopau, Zolai and Tedim Chin", photo: "culture" },
   { href: "/bible", title: "Zomi Bible", note: "Read and study", photo: "bible" },
   { href: "/library", title: "Library", note: "Explore books and archives", photo: "books" },
   { href: "/learning", title: "Learning", note: "Practice reviewed lessons", photo: "learn" },
