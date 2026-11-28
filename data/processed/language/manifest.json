@@ -1,27 +1,28 @@
 {
   "name": "siamsil-language",
   "version": "v2",
-  "created_at": "2026-10-17T21:16:08.700710+00:00",
-  "script_version": "1.1.0",
+  "created_at": "2026-11-18T07:25:01.585077+00:00",
+  "script_version": "1.4.0",
   "database": {
-    "path": "siamsil_language.sqlite",
-    "bytes": 1601585152,
-    "sha256": "87f51c92925e1d966cb209e06e0a70b52367ac843326a8f34f2e785d8a1282eb"
+    "path": "data/processed/language/siamsil_language.sqlite",
+    "bytes": 1661317120,
+    "sha256": "3f5a2b681305cd50385f9ab56463560b96141bc60cc26ef488a287cab859729e"
   },
   "counts": {
-    "dictionary_entries": 20827,
-    "parallel_sentences": 1775043
+    "dictionary_entries": 50282,
+    "parallel_sentences": 1775043,
+    "corpus_review_records": 0
   },
   "source_files": {
     "dictionary_master": {
-      "path": "Zomi_Standard_Dictionary_AI_Cleaned.xlsx",
-      "bytes": 1542204,
-      "sha256": "cd490ac988d6b89e6c8bd5b380d8b711414128a648450a81f4d297963ad7f03f"
+      "path": "siamsil-data/dictionary/sources/translation-master-v1.0.1/50K-English-Zomi-Burmese-Native-Expert-Review-v1.0.xlsx",
+      "bytes": 29579886,
+      "sha256": "640fea5182467a5ab1741240b8c64c255581410a36f0b619639933bd9252c77f"
     },
     "parallel_csv": {
-      "path": "zomi_english_sentences.csv",
-      "bytes": 328203650,
-      "sha256": "73a94ae3dc33aeb098d4c274d12280914545df0b91cd5af39c9849c731bfdf8f"
+      "path": "siamsil-data/parallel (9 parts, joined)",
+      "bytes": 326426647,
+      "sha256": "b50eb3e10e8bbd7ae550c0832464e6635326e57727c6055d4cf49ccd0a881f88"
     }
   },
   "evaluation_sets": []
