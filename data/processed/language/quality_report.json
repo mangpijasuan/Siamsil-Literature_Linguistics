@@ -1,15 +1,18 @@
 {
-  "generated_at": "2026-10-17T21:16:08.700710+00:00",
-  "script_version": "1.1.0",
+  "generated_at": "2026-11-18T07:25:01.585077+00:00",
+  "script_version": "1.4.0",
   "dataset_version": "v2",
   "dictionary": {
-    "source_rows": 20827,
-    "ingested": 20827,
-    "flagged_for_review": 1773,
+    "source_rows": 50282,
+    "ingested": 50282,
+    "flagged_for_review": 0,
     "verified": 0,
     "empty_headword": 0,
-    "empty_definition": 13,
-    "note": "Zomi Standard Dictionary is the sole dictionary source."
+    "empty_definition": 0,
+    "approved_corrections": 0,
+    "corrections_skipped_changed_source": 0,
+    "source": "English–Zomi–Burmese Translation Master",
+    "note": "Sole dictionary source shown in the app; every entry unreviewed except approved corrections (reviewed and approved by two people), which are verified."
   },
   "parallel": {
     "source_rows": 1777002,
@@ -19,6 +22,15 @@
     "clean": 1708112,
     "needs_review": 66931,
     "verified": 0,
+    "human_review": {
+      "HUMAN_APPROVED": 0,
+      "READY_FOR_APPROVAL": 0,
+      "NEEDS_CORRECTION": 0,
+      "REJECTED": 0,
+      "not_in_corpus": 0,
+      "min_reviewers": 1,
+      "ratings": 0
+    },
     "splits": {
       "train": 1597924,
       "test": 88474,
@@ -50,6 +62,6 @@
       "gemini-3-flash-preview": 906543,
       "gemini-2.5-flash": 403972
     },
-    "note": "Zomi side is machine-translated and unverified. Do not treat as gold data."
+    "note": "Zomi side is machine-translated. Only pairs counted as verified were accepted by human reviewers."
   }
 }
