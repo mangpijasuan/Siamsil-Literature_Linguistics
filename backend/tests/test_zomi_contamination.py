@@ -91,6 +91,10 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["label"], "no_marker")
         self.assertEqual(result["strong"], [])
 
+    def test_a_possessive_in_the_english_source_still_matches_the_name(self):
+        result = zc.score_text("alpha zeta beta", self.markers, self.tedim, source="Zeta's house")
+        self.assertEqual(result["label"], "no_marker")
+
     def test_copied_words_do_not_count_as_unknown(self):
         result = zc.score_text("alpha unk1 unk2 unk3", self.markers, self.tedim, source="unk1 unk2 unk3")
         self.assertEqual(result["label"], "no_marker")

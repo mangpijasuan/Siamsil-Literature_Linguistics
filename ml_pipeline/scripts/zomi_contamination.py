@@ -80,7 +80,8 @@ def score_text(text: str, markers: dict[str, dict], tedim: Counter, source: str 
     """Score one Zomi sentence. A word that also stands in the English `source` (a name such as Sami or Felix, copied
     across) is not a borrowed Chin word, so it is neither a marker hit nor an unknown word."""
     toks = tokens(text)
-    copied = set(tokens(source))
+    # "Sami's" in the English must match "sami" in the Zomi, so the part before an apostrophe counts as copied too.
+    copied = {part for token in tokens(source) for part in {token, token.split("'")[0]}}
     strong = sorted({t for t in toks if markers.get(t, {}).get("class") == "strong" and t not in copied})
     weak = sorted({t for t in toks if markers.get(t, {}).get("class") == "weak" and t not in copied})
     oov = sum(1 for t in toks if t not in tedim and t not in markers and t not in copied)
