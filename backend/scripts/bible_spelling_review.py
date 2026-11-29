@@ -127,7 +127,7 @@ def write_csv(rows, destination: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, required=True)
-    parser.add_argument("--checks", type=Path, default=ROOT / "data/zolai_standard/rule_checks.json")
+    parser.add_argument("--checks", type=Path, default=ROOT / "data/zomi_standard_form/rule_checks.json")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--manual-reports", type=Path, help="CSV of manually flagged verse references")
     parser.add_argument("--limit", type=int, default=500)

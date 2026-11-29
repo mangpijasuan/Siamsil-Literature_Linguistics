@@ -1,6 +1,6 @@
 # Siamsil Review Center — governance and contributor rewards
 
-Status: **architecture proposal, not deployed**. Owner decision: **all editor-submitted decisions require a separate authorized admin's final approval** before any language content or spelling standard becomes final or publishable. Reviewer rewards may become available if Siamsil has a financially sustainable approved rewards program; cash and proposed `$ZOMI` tokens are alternatives, not current entitlements.
+Status: **architecture proposal, not deployed, and superseded for linguistic decisions.** On 2026-11-19 the project owner decided that Siamsil has one human linguistic authority, the owner: AI suggests, the owner verifies and adopts (see [GOVERNANCE.md](GOVERNANCE.md)). The admin-finalization and two-reviewer gates below are **not in force**; this page is kept for the rewards and role ideas only. Owner decision: **all editor-submitted decisions require a separate authorized admin's final approval** before any language content or spelling standard becomes final or publishable. Reviewer rewards may become available if Siamsil has a financially sustainable approved rewards program; cash and proposed `$ZOMI` tokens are alternatives, not current entitlements.
 
 Read with [QUALITY_OPERATOR_ARCHITECTURE.md](QUALITY_OPERATOR_ARCHITECTURE.md), [ZOMI_SPELLING_CORRECTION.md](ZOMI_SPELLING_CORRECTION.md), [DATA_RIGHTS.md](DATA_RIGHTS.md) and [ZOLAI_STANDARD.md](ZOLAI_STANDARD.md).
 
@@ -32,7 +32,7 @@ SOURCE OR COMMUNITY REPORT
 - **Admin**: independently signs off every editor proposal, with logged reason, reviewer/editor identity, source hashes and current version. Admin may return/reject; **must not skip any required two-reviewer standard-rule gate**. Admin finalization does not itself authorize payments, token issuance, data rights changes, or deployment.
 - **Release operator** (may be a separately authorized admin): validates licenses, holdout isolation, signatures and release gates before manual publication. A separate release step should remain mandatory.
 - An actor cannot be the sole reviewer and final admin of the **same case**. Enforce separation of duties; privileged overrides, if ever necessary, need a distinct audited emergency policy, not a routine shortcut.
-- Existing `data/zolai_standard/standard.json` requires two distinct reviewer codes per rule. **Do not weaken this validation.** The newly required admin approval is an **additional gate**. Plan a versioned schema/manifest for verifiable admin evidence rather than writing an unproven admin signoff into existing rules.
+- Existing `data/zomi_standard_form/standard.json` accepts a rule with two distinct reviewer codes, or one the owner adopted alone under its governance block. **Do not weaken this validation.** The newly required admin approval is an **additional gate**. Plan a versioned schema/manifest for verifiable admin evidence rather than writing an unproven admin signoff into existing rules.
 - On an edit to candidate text, evidence or rights scope, prior approval must be invalidated and a new approval cycle required. Prevent approvals on stale hashes.
 - For unclear Bible language, mark `needs_context_review` and show the passage in an authorized viewer; Bible usage is evidence, not automatic proof of correctness.
 

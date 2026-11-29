@@ -245,11 +245,11 @@ This capability is a **proposal**. Implement first as a bounded, read-only appli
 
 ## 9B. Zomi Standard Form spelling suggestions (experimental)
 
-See [ZOMI_SPELLING_CORRECTION.md](ZOMI_SPELLING_CORRECTION.md) for the proposed suggestion-only spelling service, two-reviewer rule gate, safe text preservation, and Chat/Translate UI milestones. Spelling suggestions are distinct from prefix completion and are never permitted to silently mutate private source data or training corpora. The current versioned rule set has no adopted rules, so production-quality correction suggestions are not yet available.
+See [ZOMI_SPELLING_CORRECTION.md](ZOMI_SPELLING_CORRECTION.md) for the suggestion-only spelling service (rules adopted by the project owner, [GOVERNANCE.md](GOVERNANCE.md)), safe text preservation, and Chat/Translate UI milestones. Spelling suggestions are distinct from prefix completion and are never permitted to silently mutate private source data or training corpora. The current versioned rule set (1.1.0) holds eighteen owner-adopted rules.
 
 ## 9C. Review Center governance and conditional contributor rewards (proposed)
 
-See [REVIEW_CENTER_GOVERNANCE.md](REVIEW_CENTER_GOVERNANCE.md). Every editor-submitted language decision requires separate authorized **admin finalization**, in addition to any required two-reviewer gate for spelling. Rewards may eventually be configurable per distinct approved term, sentence or specialist task if a funded and legally reviewed program is activated; neither cash nor proposed $ZOMI tokens are a current entitlement. PostgreSQL stores auditable review and provisional reward events; private language data exports must continue to satisfy all rights and release gates.
+See [REVIEW_CENTER_GOVERNANCE.md](REVIEW_CENTER_GOVERNANCE.md) (a proposal, superseded for linguistic decisions by [GOVERNANCE.md](GOVERNANCE.md): the project owner is the sole linguistic authority, so the admin-finalization and two-reviewer gates it describes are not in force). Rewards may eventually be configurable per distinct approved term, sentence or specialist task if a funded and legally reviewed program is activated; neither cash nor proposed $ZOMI tokens are a current entitlement. PostgreSQL stores auditable review and provisional reward events; private language data exports must continue to satisfy all rights and release gates.
 
 ## 10. Identity, authorization, and privacy
 

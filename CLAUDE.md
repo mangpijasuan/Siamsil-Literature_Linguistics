@@ -23,7 +23,7 @@ The Quality Operator is proposed, **not deployed**. Keep the OpenAI-assisted app
 
 ## Zomi Standard Form spelling corrections
 
-Read `docs/ZOMI_SPELLING_CORRECTION.md` before changing spelling, word completion, dictionary search, Chat/Translate editors or standardization. The experimental spelling service only suggests changes derived from two-reviewer-approved rules in `data/zolai_standard/standard.json`. No rules are adopted yet, and no model-generated guess may be called a validated correction. Never silently overwrite user text; preserve original, offer Accept/Ignore/Undo, and do not merge a machine suggestion into training data. The internal POST spelling endpoint is not yet part of stable OpenAPI.
+Read `docs/ZOMI_SPELLING_CORRECTION.md` before changing spelling, word completion, dictionary search, Chat/Translate editors or standardization. The experimental spelling service only suggests changes derived from rules the project owner adopted in `data/zomi_standard_form/standard.json` (AI suggests; the owner verifies and adopts, docs/GOVERNANCE.md), and no model-generated guess may be called a validated correction. Never silently overwrite user text; preserve original, offer Accept/Ignore/Undo, and do not merge a machine suggestion into training data. The internal POST spelling endpoint is not yet part of stable OpenAPI.
 
 ## Bible-first spelling review policy
 
@@ -31,4 +31,4 @@ Treat Zomi Bible spelling and usage as important *evidence*, **not** infallible 
 
 ## Review Center governance and rewards (owner decision)
 
-Read `docs/REVIEW_CENTER_GOVERNANCE.md` before implementing contributor reviews, editorial approvals, rewards or release exports. **Every editor-submitted final proposal requires explicit independent admin finalization**; editors cannot publish and admins cannot bypass the existing two-reviewer spelling rule gate. The reward system is a **future proposal**; no cash, debt, future conversion entitlement or $ZOMI token currently exists by virtue of this plan. Track provisional contribution metrics separately from earnings and never mint/payout without funded, legally reviewed policy and explicit authorization.
+Read `docs/REVIEW_CENTER_GOVERNANCE.md` before implementing contributor reviews, editorial approvals, rewards or release exports. This page is a proposal and is superseded for linguistic decisions by docs/GOVERNANCE.md: the owner is the sole linguistic authority, so no admin-finalization or two-reviewer gate applies to language decisions. The reward system is a **future proposal**; no cash, debt, future conversion entitlement or $ZOMI token currently exists by virtue of this plan. Track provisional contribution metrics separately from earnings and never mint/payout without funded, legally reviewed policy and explicit authorization.
