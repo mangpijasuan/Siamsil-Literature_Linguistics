@@ -1,12 +1,12 @@
 # Siamsil Zomi Standard Form — Spelling Suggestions v1
 
-Status: proposed implementation; no human spelling rules have yet been adopted (the current `data/zolai_standard/standard.json` has `version: 0.0.0` and `rules: []`). No suggestion may be represented as approved until the existing two-reviewer process records it.
+Status: implemented as suggestion-only. The rules come from `data/zomi_standard_form/standard.json` (version 1.1.0, eighteen rules adopted by the project owner alone under the governance block; see [GOVERNANCE.md](GOVERNANCE.md)). AI only suggests: it proposes, and the owner verifies, fixes and adopts every rule. No suggestion may be represented as approved unless the owner (or, if ever used, two reviewer codes) has adopted the rule in that file.
 
 This feature belongs to the **Siamsil** brand and targets **Zomi Standard Form (Tedim-based Zomi)**. It does not change the identity of the platform or imply that a spellchecker itself can settle standard language usage.
 
 ## Design and boundaries
 
-- The approved rules in `data/zolai_standard/standard.json` are the only v1 authority; the existing `ml_pipeline/scripts/zolai_standard.py` remains the offline standardization tool and records provenance.
+- The adopted rules in `data/zomi_standard_form/standard.json` are the only v1 authority; a rule needs `adopted_by: "creator"` with the file's governance block, or two reviewer codes; the existing `ml_pipeline/scripts/zolai_standard.py` remains the offline standardization tool and records provenance.
 - `backend/services/zomi_spelling.py` provides deterministic spelling proposals. `POST /api/v1/words/spelling/suggest` accepts `{"text":"..."}` (experimental internal route, intentionally omitted from the stable OpenAPI schema until review) and returns `original`, `suggested`, `standard_version`, `status`, and suggestion ranges with rule IDs, rationale and `replace`/`flag` modes.
 - `replace` means the user may accept a proposed approved-rule change; the API still **never edits submitted input, source data, model training, or the database**. UI should show underlines and an opt-in Accept/Undo button. A product-level auto-apply setting may be added later only for explicitly approved context-safe rules and with undo.
 - `flag` means a context-dependent spelling is displayed for review **without changing** the proposed full text.
@@ -38,7 +38,7 @@ python3 backend/scripts/bible_spelling_review.py \
   --limit 500
 ```
 
-It scans only Zomi Bible editions marked `display_status=cleared` in the existing read-only versions database, and compares tokens/phrases against *known variant families* from `data/zolai_standard/rule_checks.json`. The resulting CSV contains Bible version, book/chapter/verse IDs, style-check ID, observed spelling, alternatives, and blank reviewer fields. **No Bible verse text is exported**, no approved spelling is manufactured, and no original verse is changed. Place the file in the **private `siamsil-data` workspace**, never inside the public application repository. Existing review exports are not overwritten.
+It scans only Zomi Bible editions marked `display_status=cleared` in the existing read-only versions database, and compares tokens/phrases against *known variant families* from `data/zomi_standard_form/rule_checks.json`. The resulting CSV contains Bible version, book/chapter/verse IDs, style-check ID, observed spelling, alternatives, and blank reviewer fields. **No Bible verse text is exported**, no approved spelling is manufactured, and no original verse is changed. Place the file in the **private `siamsil-data` workspace**, never inside the public application repository. Existing review exports are not overwritten.
 
 For unclear or seemingly unnatural Bible wording that variant matching cannot identify, a native speaker may create a UTF-8 CSV of references and explanations (not Bible passages):
 

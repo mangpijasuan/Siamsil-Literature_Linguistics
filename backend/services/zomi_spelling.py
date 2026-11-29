@@ -1,8 +1,10 @@
 """Suggestion-only spelling checks against human-adopted Siamsil Zomi Standard Form rules.
 
-The authoritative source is data/zolai_standard/standard.json, maintained by the
-existing reviewer workflow. Only versioned rules with two distinct reviewer
-codes may be used. No ML/LLM inference, guesswork, or automatic user-text edits.
+The authoritative source is data/zomi_standard_form/standard.json (docs/ZOMI_STANDARD_FORM.md).
+Only versioned rules a human adopted may be used: either two distinct reviewer codes in
+approved_by, or the project owner alone (adopted_by "creator"), which is allowed only while
+the file's governance block records that decision (docs/GOVERNANCE.md). AI proposes; it never
+adopts a rule. No ML/LLM inference, guesswork, or automatic user-text edits.
 The API never writes back to the source text, dictionary or training data.
 """
 from __future__ import annotations
@@ -18,7 +20,7 @@ VERSION = re.compile(r"^\d+\.\d+\.\d+$")
 RULE_ID = re.compile(r"^ZS-\d{3}$")
 REVIEWER = re.compile(r"^[A-Z]\d{2}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-BASE_PATH = Path(__file__).resolve().parents[2] / "data" / "zolai_standard" / "standard.json"
+BASE_PATH = Path(__file__).resolve().parents[2] / "data" / "zomi_standard_form" / "standard.json"
 MAX_LENGTH = 4000
 
 
@@ -55,6 +57,8 @@ def read_standard(path: Path) -> tuple[str, list[dict]]:
     rules = data.get("rules")
     if not isinstance(rules, list):
         raise ValueError("Invalid standard rules")
+    governance = data.get("governance")
+    creator_alone = isinstance(governance, dict) and governance.get("creator_may_adopt_alone") is True
     seen_variants: set[str] = set()
     seen_ids: set[str] = set()
     standard_forms: set[str] = set()
@@ -72,7 +76,15 @@ def read_standard(path: Path) -> tuple[str, list[dict]]:
             raise ValueError("Invalid variants")
         if rule.get("mode") not in ("replace", "flag"):
             raise ValueError("Invalid spelling mode")
-        if (not isinstance(approved, list) or not all(isinstance(v, str) and REVIEWER.fullmatch(v) for v in approved)
+        adopted_by = rule.get("adopted_by", "reviewers")
+        if adopted_by == "creator":
+            if not creator_alone:
+                raise ValueError("A rule adopted by the owner needs the governance decision recorded in the file")
+            if approved:
+                raise ValueError("A rule adopted by the owner carries no reviewer codes")
+        elif adopted_by != "reviewers":
+            raise ValueError("adopted_by must be reviewers or creator")
+        elif (not isinstance(approved, list) or not all(isinstance(v, str) and REVIEWER.fullmatch(v) for v in approved)
                 or len(set(approved)) < 2):
             raise ValueError("Two distinct human reviewer codes are required")
         if not isinstance(rule.get("approved_on"), str) or not DATE.fullmatch(rule["approved_on"]):
@@ -132,6 +144,7 @@ def suggest_spelling(text: str, path: Path | None = None) -> dict:
         suggestions.append({"start": match.start(), "end": match.end(),
                             "original": original, "suggested": proposed,
                             "rule_id": rule["id"], "mode": rule["mode"],
+                            "adopted_by": rule.get("adopted_by", "reviewers"),
                             "reason": rule["reason"]})
         pieces.extend((text[cursor:match.start()],
                        proposed if rule["mode"] == "replace" else original))

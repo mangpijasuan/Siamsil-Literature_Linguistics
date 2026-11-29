@@ -67,6 +67,41 @@ class SpellingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reviewer"):
             suggest_spelling("qa qo", self.file)
 
+    def standard_with(self, rules, governance=None):
+        data = {"version": "1.0.0", "rules": rules}
+        if governance is not None:
+            data["governance"] = governance
+        self.file.write_text(json.dumps(data), encoding="utf-8")
+
+    def owner_rule(self):
+        rule = approved_rule()
+        rule["adopted_by"] = "creator"
+        rule["approved_by"] = []
+        return rule
+
+    def test_owner_adopted_rule_works_when_governance_records_it(self):
+        self.standard_with([self.owner_rule()], {"creator_may_adopt_alone": True})
+        result = suggest_spelling("qa qo", self.file)
+        self.assertEqual(result["suggested"], "qaqo")
+        self.assertEqual(result["suggestions"][0]["adopted_by"], "creator")
+
+    def test_owner_adopted_rule_rejected_without_governance_decision(self):
+        self.standard_with([self.owner_rule()])
+        with self.assertRaisesRegex(ValueError, "governance"):
+            suggest_spelling("qa qo", self.file)
+
+    def test_owner_adopted_rule_with_reviewer_codes_rejected(self):
+        rule = self.owner_rule()
+        rule["approved_by"] = ["R01"]
+        self.standard_with([rule], {"creator_may_adopt_alone": True})
+        with self.assertRaisesRegex(ValueError, "no reviewer codes"):
+            suggest_spelling("qa qo", self.file)
+
+    def test_real_standard_file_loads(self):
+        result = suggest_spelling("uhi")
+        self.assertNotEqual(result["status"], "not_configured")
+        self.assertEqual(result["suggested"], "uh hi")
+
     def test_conflicting_rules_rejected(self):
         other = approved_rule(replacement="qaqoo")
         other["id"] = "ZS-002"
