@@ -424,6 +424,16 @@
       "evidence": "Project owner reported on 2026-10-27 that the owner allows its use with credit (display and training). Display and training stay needs_review until the permission is recorded and a second person confirms it; still to record: who granted it (the author or ZCLS), the date, its wording, and where it is kept. Redistribution and commercial use were not granted.",
       "origin": "third_party"
     },
+    "lam_thang_2002_heart_idioms": {
+      "description": "Khoi Lam Thang, \"Conceptual analysis of Tedim Chin 'Heart' idioms\", Mon-Khmer Studies 32:163-174 (2002), Payap University, Thailand; a 12-page linguistics paper (received 2000-12-05) with 37 Tedim Chin 'lung' (heart) idioms, each with an interlinear gloss and an English translation, and an analysis of metonymy and metaphor (PDF 630,469 bytes, SHA-256 39356f389cd489c8f7afc5007273ff0935a15a3e13be56e9d62fb7996cd1b284; to be kept in private siamsil-data, not in this repository)",
+      "display": "needs_review",
+      "train": "needs_review",
+      "redistribute": "needs_review",
+      "commercial": "needs_review",
+      "credit": "Khoi Lam Thang, \"Conceptual analysis of Tedim Chin 'Heart' idioms\", Mon-Khmer Studies 32:163-174 (2002)",
+      "evidence": "Every page of the PDF carries the notice \"MKS 32:163-174 (c)2002 See archives.sealang.net/mks/copyright.htm for terms of use.\" Those terms could not be read when this entry was made (the page was unreachable from the session), so who holds the copyright, what reuse is allowed, and whom to ask are all unrecorded. Supplied by the project owner on 2026-11-29 as a reference. Nothing is permitted until the terms are read and recorded here; the quoted idioms and glosses are the author's work and must not be copied into the dictionary, a dataset or a prompt before then.",
+      "origin": "third_party"
+    },
     "zolai_standard_format_2018": {
       "description": "Zolai Standard Format, a 31-page Zolai spelling guide by Lian Than Tuang (LT Tuang), dated 20 December 2018 (private siamsil-data standard/)",
       "display": "not_permitted",
