@@ -85,3 +85,7 @@ data/speech/
 
 # Hidden evaluation sheets (docs/EVALUATION_SET.md)
 data/evaluation/**/*.xlsx
+
+# Local training logs and build output
+*.log
+dist/
