@@ -192,3 +192,5 @@ All require backend authorization; audit every mutation. API designs should be f
 - PR contains tested command/output, known limitations, cost/privacy notes and explicit approvals needed for next phase.
 
 > See also: [Siamsil Intelligence amendment v1.1 (draft)](intelligence/07-gated-amendment-v1-1.md). It adds `SI-*` requirements that depend on QO-1/QO-3 and changes no QO milestone.
+
+> Status: the QO-1 metering, spending-cap, provenance and tenant-scope foundation is built as a disabled-by-default library; see [QUALITY_OPERATOR_FOUNDATION.md](QUALITY_OPERATOR_FOUNDATION.md). No provider adapter, endpoint or Review Center integration exists yet, so QO-1 as a whole is not complete.
