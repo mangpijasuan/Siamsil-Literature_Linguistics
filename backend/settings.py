@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     database_pool_size: int = Field(default=5, ge=1, le=50)
     database_max_overflow: int = Field(default=10, ge=0, le=100)
 
+    # Quality Operator foundation (QO-1). Disabled by default; there is no provider adapter or route yet.
+    quality_operator_enabled: bool = False
+
     oidc_enabled: bool = False
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
