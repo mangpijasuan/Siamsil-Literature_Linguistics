@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-18T07:25:01.585077+00:00",
+  "generated_at": "2026-11-29T00:44:41.587023+00:00",
   "script_version": "1.4.0",
   "dataset_version": "v2",
   "dictionary": {
@@ -11,17 +11,23 @@
     "empty_definition": 0,
     "approved_corrections": 0,
     "corrections_skipped_changed_source": 0,
+    "owner_applied_changes": {},
     "source": "English–Zomi–Burmese Translation Master",
-    "note": "Sole dictionary source shown in the app; every entry unreviewed except approved corrections (reviewed and approved by two people), which are verified."
+    "note": "Sole dictionary source shown in the app; every entry unreviewed except approved corrections (reviewed and approved, by two people or by the owner alone), which are verified, and the owner's own Zomi headwords (owner_applied_changes, docs/CHANGESETS.md)."
   },
   "parallel": {
     "source_rows": 1777002,
     "unique_pairs_kept": 1775043,
     "duplicates_dropped": 1959,
     "empty_dropped": 0,
+    "removals": {
+      "file": "parallel-removals.jsonl",
+      "sha256": "35f6dd0efec459c29cebacdcac4de08176b1c07fec4e497ddaf1d4a705d03a6b",
+      "records": 1959
+    },
     "clean": 1708112,
     "needs_review": 66931,
-    "verified": 0,
+    "verified": 38,
     "human_review": {
       "HUMAN_APPROVED": 0,
       "READY_FOR_APPROVAL": 0,
