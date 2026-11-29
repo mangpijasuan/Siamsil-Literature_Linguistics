@@ -5,6 +5,8 @@ Phase: [ROADMAP.md](ROADMAP.md) Phase 0
 
 The evaluation sets are the only trustworthy measure of Siamsil translation quality. The parallel corpus test split is machine-generated Zomi and measures agreement with Gemini, not correctness. Every model and retrieval change in Phase 2 is judged against these sets.
 
+> **Version 1 (categories, provenance of sources, owner source approval, coverage):** see [EVALUATION_SET_V1.md](EVALUATION_SET_V1.md).
+
 ## What we build
 
 Two hidden sets, one per direction:
@@ -35,8 +37,8 @@ Within each domain, mix short (1–8 words), medium, and long (25+ words) items,
 
 1. **Guidelines first.** Native-speaker editors publish translation guidelines before any translation starts: spelling standard, dialect, loanwords, names, punctuation, and how to handle ambiguity. These are language decisions; engineers do not make them.
 2. **Translate.** One translator per item.
-3. **Review.** A second, independent person reviews each item and either accepts it or proposes a correction.
-4. **Adjudicate.** A third person resolves disagreements. Record the outcome.
+3. **Review.** Where a second, independent person is available, that person reviews each item and either accepts it or proposes a correction.
+4. **Adjudicate.** If reviewers disagree, a third person resolves it when one is involved; the owner's decision is final. Record the outcome.
 5. **Measure agreement.** Report the share of items reviewers accepted without change, per domain. Low agreement in a domain means the guidelines need work there.
 6. **Freeze.** Run validation and leakage checks, write the manifest, and treat the set as read-only. Corrections produce a new version; never edit a frozen file.
 

@@ -156,8 +156,8 @@ Keep **training split, product QA set, and protected final holdout** distinct. D
 6. Add a short runbook, config example with placeholder values only, and measured test results.
 
 **Milestone QO-2 — human Review Center integration**
-- Write only review *proposals* to PostgreSQL; use existing approval enums and migration conventions. **All editor proposals must be finalized by a separately authorized admin** as specified in [REVIEW_CENTER_GOVERNANCE.md](REVIEW_CENTER_GOVERNANCE.md). Export only admin-finalized, appropriately reviewed human records, rights-filtered and lineage-tagged.
-- Build a reviewer/editor/admin UI to inspect authorized source context, corrections and provenance, with audit events, editor proposals, and admin approve/return/reject controls. Editors cannot finalize their own proposals.
+- Write only review *proposals* to PostgreSQL; use existing approval enums and migration conventions. **For linguistic content the project owner is the sole final approver** ([GOVERNANCE.md](GOVERNANCE.md), 2026-11-19); a separately authorized admin role remains for operational and access decisions, not for Standard Zomi. Historical design in [REVIEW_CENTER_GOVERNANCE.md](REVIEW_CENTER_GOVERNANCE.md). Export only admin-finalized, appropriately reviewed human records, rights-filtered and lineage-tagged.
+- Build a reviewer/editor/admin UI to inspect authorized source context, corrections and provenance, with audit events, editor proposals, and admin approve/return/reject controls. Non-owner editors cannot finalize their own proposals; the owner finalizes Standard Zomi decisions.
 - For the starter sample, use the existing 800-pair offline pilot and do not import as gold automatically.
 
 **Milestone QO-3 — Chat quality and paid usage**
@@ -192,3 +192,5 @@ All require backend authorization; audit every mutation. API designs should be f
 - PR contains tested command/output, known limitations, cost/privacy notes and explicit approvals needed for next phase.
 
 > See also: [Siamsil Intelligence amendment v1.1 (draft)](intelligence/07-gated-amendment-v1-1.md). It adds `SI-*` requirements that depend on QO-1/QO-3 and changes no QO milestone.
+
+> Status: the QO-1 metering, spending-cap, provenance and tenant-scope foundation is built as a disabled-by-default library; see [QUALITY_OPERATOR_FOUNDATION.md](QUALITY_OPERATOR_FOUNDATION.md). No provider adapter, endpoint or Review Center integration exists yet, so QO-1 as a whole is not complete.
