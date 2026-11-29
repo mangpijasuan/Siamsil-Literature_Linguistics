@@ -1,0 +1,24 @@
+{
+  "_comment": "Design quotas for the version-1 human evaluation sets (docs/EVALUATION_SET_V1.md). They are the owner's to edit; they are targets for building the set, not results, and no quality figure depends on them.",
+  "version": 1,
+  "directions": ["en-zomi", "zomi-en"],
+  "categories": {
+    "vocabulary": "single words and short terms, including senses that differ by context",
+    "grammar": "agreement, tense and aspect, particles, word order, negation, questions",
+    "idiom": "fixed expressions and figurative phrases whose meaning is not word-for-word",
+    "contextual_meaning": "the same word or sentence meaning different things in different situations",
+    "sentence": "ordinary whole-sentence translation across the seven domains",
+    "cultural_nuance": "politeness, kinship terms, address, customs and references that need cultural knowledge"
+  },
+  "target_items_per_direction": 1200,
+  "minimum_items_per_category": {
+    "vocabulary": 200,
+    "grammar": 200,
+    "idiom": 200,
+    "contextual_meaning": 200,
+    "sentence": 200,
+    "cultural_nuance": 200
+  },
+  "first_batch_items_per_category": 30,
+  "domains": ["conversation", "education", "government", "health", "religion", "news", "informal"]
+}
