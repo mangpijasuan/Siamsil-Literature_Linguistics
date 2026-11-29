@@ -79,3 +79,14 @@ Meaning 2 with fluency 1 or 2 approves; meaning 0 rejects; a corrected Zomi (wit
 - **Kept but queued (soft):** `length_ratio_outlier`, `extremely_short`, `extremely_long`, `target_reused`. A short or differently sized sentence is often correct.
 - **Duplicates:** within a split the best-scored copy is kept. A train pair identical to a validation or test pair is dropped.
 - **Never changed:** text, tier, review status and split.
+
+## Other-Chin-language contamination (Falam, Hakha)
+
+`ml_pipeline/scripts/zomi_contamination.py` finds machine pairs whose Zomi borrows words from Falam or Hakha. It guesses no words of those languages: the Bible database holds human Falam (FCL) and Hakha (HCL06) Bibles beside the Tedim ones, so a word frequent there and absent or rare in human Tedim text (TDB, TB77, *Zokam le Zolai*, the primer) is a **marker**. A word that also stands in the English source (a name such as Sami) is never a marker hit.
+
+```bash
+python3 ml_pipeline/scripts/zomi_contamination.py lexicon --out-dir ../siamsil-data/reviews/quality-1
+python3 ml_pipeline/scripts/zomi_contamination.py score   --out-dir ../siamsil-data/reviews/quality-1
+```
+
+`markers.csv` lists every marker with its counts and an **owner_decision** column to confirm or reject it (confirming the top 50 covers about three quarters of the flagged pairs). `pair-scores.jsonl` holds pair hashes and labels only (`contaminated`, `suspect`; `no_marker` is not "clean"), and `summary.json` has counts by model. The score is validated on the owner's own corrections, which are kept out of the vocabulary. A flag means "look at this", not "wrong", and nothing is edited or approved. Keep the outputs in the private data repository.
