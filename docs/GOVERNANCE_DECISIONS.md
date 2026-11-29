@@ -42,4 +42,4 @@ The registry check validates the shape and reports the state (`governance_json_o
 
 - Moving the church-capture files: [RESTRICTED_SOURCE_MIGRATION.md](RESTRICTED_SOURCE_MIGRATION.md).
 - Enabling the checks in the private archive: [PRIVATE_REPO_GOVERNANCE_SETUP.md](PRIVATE_REPO_GOVERNANCE_SETUP.md).
-- Aligning the older two-person review wording in the roadmap and data documents with your sole-reviewer authority is the next planned change; nothing in this PR rewrites those documents.
+- Aligning the older two-person review wording with your sole-reviewer authority: done in a separate documentation PR (see the alignment index in [GOVERNANCE.md](GOVERNANCE.md)).

@@ -298,7 +298,7 @@ Model quality depends more on trustworthy evaluation and representative gold dat
 Build a paid or carefully governed contributor program with:
 
 - translator and reviewer qualifications
-- independent second review for evaluation examples
+- second review for evaluation examples is optional; the owner is the sole final reviewer and approver, and a set the owner alone reviewed is labelled owner-only (`independently_reviewed: false`) and is not used to claim independent quality
 - adjudication when reviewers disagree
 - clear dialect, spelling, punctuation, and borrowing guidelines
 - domain labels: conversation, education, government, health, religion, news, and informal chat

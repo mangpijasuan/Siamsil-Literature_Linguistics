@@ -77,3 +77,26 @@ Standard-form rules: the owner adopts a rule in `data/zomi_standard_form/standar
 ## AI agents
 
 Agents are modules of the existing pipeline, not a new platform. They write proposals with the model, version and prompt that made them, and the owner decides each one. The plan is in [AUDIT.md](AUDIT.md) ("Review and governance audit, 2026-11-19"). Restricted data stays on local models unless an external provider is authorized for that use in `data/rights.json` (`external_llm`). The parallel corpus is not authorized for any external provider.
+
+## Alignment index: where older two-person wording stands
+
+Written 2026-11-29 on the owner's instruction. The rule is one sentence: **for Standard Zomi the owner is the sole human reviewer, editor and approver; a second person's confirmation is optional and never overrides the owner.** The code already allowed this (`owner_sole`, creator adoption, owner-only evaluation sets; see [AUDIT.md](AUDIT.md)). This index lists what was reworded, and what was deliberately kept because it is a different question.
+
+| Where | Older wording | Now |
+|---|---|---|
+| [DICTIONARY.md](DICTIONARY.md), [GENERATOR_REVIEW.md](GENERATOR_REVIEW.md) | reviewer, then a lead editor who did not review | authority note added: the owner may approve their own decisions (`owner_sole`); helpers' steps stay as processing for other people's work |
+| [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) roster item | one reviewer and one lead editor who are different people | the owner role covers both; others optional |
+| [OWN_MODEL_PLAN.md](OWN_MODEL_PLAN.md) | corrections approved by a lead editor | approved by the owner |
+| [EVALUATION_SET.md](EVALUATION_SET.md), [MOBILE_AI_ARCHITECTURE.md](MOBILE_AI_ARCHITECTURE.md) | independent second reviewer and a third adjudicator | optional; an owner-only set is labelled `independently_reviewed: false` |
+| [QUALITY_OPERATOR_ARCHITECTURE.md](QUALITY_OPERATOR_ARCHITECTURE.md) QO-2 | all editor proposals finalized by a separate admin | the owner finalizes Standard Zomi decisions; an admin role stays for operations and access. **Milestone identifiers unchanged** |
+| [REVIEW_CENTER_GOVERNANCE.md](REVIEW_CENTER_GOVERNANCE.md), [ZOMI_STANDARD_FORM.md](ZOMI_STANDARD_FORM.md), [SZSF.md](SZSF.md), [SOP_QUALITY_GATE.md](SOP_QUALITY_GATE.md) | two reviewers / different approver | already carry the owner exception; unchanged |
+
+**Kept on purpose (not linguistic review):**
+
+- **Third-party rights evidence.** "A second person confirms the written permission" in [DATA_RIGHTS.md](DATA_RIGHTS.md), [DICTIONARY_SOURCE_READINESS.md](DICTIONARY_SOURCE_READINESS.md) and [RIGHTS_POLICY.md](RIGHTS_POLICY.md) Path C is a legal-evidence question, not a Zomi-language one. Changing it would loosen licensing and provenance controls, so this PR does not. If you want the verifier role redefined (for example the owner verifying, with the evidence file hash recorded), say so and it becomes its own reviewed change.
+- **Speech consent records** keep what their consent forms say ([AUDIO_CONSENT.md](AUDIO_CONSENT.md)).
+- **`gold` versus `silver`** in [SZSF.md](SZSF.md): `silver` means no second Zomi speaker has confirmed. It is a provenance label, not an approval gate; the owner's approval is already final.
+- **Evaluation independence label.** Whether anyone else reviewed a set stays recorded, so a quality claim never overstates it.
+- **AI never approves.** No AI step records `HUMAN_APPROVED`, adopts a rule or sets a rights status.
+
+No code, test, data or rights entry changed.
