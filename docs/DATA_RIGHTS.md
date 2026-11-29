@@ -43,6 +43,7 @@ Rights are decided per source, per use and per verified subset: see [RIGHTS_POLI
 | TongDot Zomi–English dictionary (tongdot.com) (private `siamsil-data`, `dictionary/sources/tongdot/`) | About 75,931 English–Zomi entries with Burmese; siamsil-data holds only partial copies until TongDot sends the full file | reported | reported | reported | **no** | `needs_review` (verbal permission reported, awaiting written confirmation) |
 | *Paunam Khenna Leh Kampau Luanzia*, Zomi grammar primer by Lia Cingsen (private `siamsil-data`), and the review sheets made from it | About 184 printed pages; 732 numbered sentences, 258 word pairs, 28 bilingual examples extracted | reported | reported | **no** | **no** | `needs_review` (permission reported, awaiting confirmation) |
 | *Zokam le Zolai* (Rev. Khoi Lam Thang, Zomi Christian Literature Society, 2013) (private `siamsil-data`) | About 23,600 words of Zomi prose: the language, writing history, spelling | reported, with credit | reported | **no** | **no** | `needs_review` (permission reported, awaiting confirmation) |
+| *Conceptual analysis of Tedim Chin 'Heart' idioms* (Khoi Lam Thang, Mon-Khmer Studies 32:163-174, 2002) (private `siamsil-data`, to be added by the owner) | 12-page linguistics paper: 37 Tedim Chin `lung` (heart) idioms with glosses and translations, and an analysis of metonymy and metaphor | — | — | — | — | `needs_review` (terms of use not yet read) |
 | Paumkim dataset sheets: two short Zomi word and sentence lists (private `siamsil-data`, `zomi-data/`) | 51 lines of Zomi, no English | — | — | **no** | **no** | `needs_review` (author not recorded) |
 | Zomi Bethel Church website capture, in the Paumkim dataset (private `siamsil-data`, `zomi-data/`) | About 3,250 words of Zomi | **no** | **no** | **no** | **no** | `not_permitted` (no permission) |
 | *Zolai Standard Format* (Lian Than Tuang, 2018) (private `siamsil-data`) | 31-page Zolai spelling guide | — | — | — | — | `needs_review` (no permission yet; private reference for the spelling review) |
@@ -205,6 +206,14 @@ Compare the two JSON files (`sha`, `lastModified`, `siblings` with file sizes an
   2. A second person reads the written permission and confirms it comes from the rights holder and covers display and training.
 - Only then set `display` and `train` to `cleared` for `zokam_le_zolai_2013` in `data/rights.json`.
 - The extracted text in `siamsil-data/books/derived/` is the PDF's own text layer, not OCR or machine output.
+
+**Conceptual analysis of Tedim Chin "Heart" idioms (Khoi Lam Thang, Mon-Khmer Studies 32:163-174, 2002)**
+- **2026-11-29:** the project owner supplied the PDF as a reference (630,469 bytes, SHA-256 `39356f389cd489c8f7afc5007273ff0935a15a3e13be56e9d62fb7996cd1b284`). It is the same author as *Zokam le Zolai* but a different work, with different terms: the permission reported for the book does not cover it.
+- Each page carries "(c)2002 See archives.sealang.net/mks/copyright.htm for terms of use." That page could not be read from the session that recorded this, so the copyright holder, what reuse is allowed and whom to ask are **unrecorded**. No use is permitted until they are.
+- Keep the PDF in private `siamsil-data` (for example under `books/` or a new `articles/` folder, with a README row and a `MANIFEST.sha256` line), never in this repository, and do not show its text in the app.
+- Its 37 idioms and glosses are the author's work. They may inform a human reviewer's judgement about Tedim `lung` idioms, but must not be copied into the dictionary, a dataset or a prompt until the terms are recorded and a person approves.
+- To close: (1) read the terms page and record who holds the copyright and what reuse is allowed, with the date; (2) if permission is needed, ask the holder and keep the written reply in private storage; (3) a second person confirms it; only then change the statuses for `lam_thang_2002_heart_idioms` in `data/rights.json`.
+- Spelling in the paper follows its author's Tedim orthography (for example `zingciang`); it is evidence for the Siamsil Zomi Standard Form review, not a statement of the standard.
 
 **Zolai Standard Format (Lian Than Tuang, 2018)**
 - No permission yet. It is a private reference for the Siamsil Zomi Standard Form review ([ZOMI_STANDARD_FORM.md](ZOMI_STANDARD_FORM.md)): the evidence script counts its spellings, and `data/zomi_standard_form/rule_checks.json` cites its sections with page numbers and quotes only the short example words it gives.
