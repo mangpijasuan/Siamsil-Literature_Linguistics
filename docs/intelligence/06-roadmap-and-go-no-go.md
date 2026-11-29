@@ -6,6 +6,22 @@ Scope: English↔Zomi neural translation on a **commercially licensed** base mod
 
 The order is dictated by what is blocking: rights and reviewed data first, evaluation second, measurement third, training fourth, serving last. Skipping ahead produces a model that cannot legally ship or cannot be shown to work.
 
+## Mapping to the existing roadmap (added in v1.1)
+
+The labels 1A–1G below are **work packages of this Intelligence plan**. They are not roadmap phases and do not rename [ROADMAP.md](../ROADMAP.md) Phases 0–6 or Releases 1–5. Gates in the roadmap and the milestones QO-0 to QO-4 in [QUALITY_OPERATOR_ARCHITECTURE.md](../QUALITY_OPERATOR_ARCHITECTURE.md) are unchanged.
+
+| Work package | ROADMAP phase it belongs to | Release |
+|---|---|---|
+| 1A Rights and data | Phase 0 (runs continuously) and Phase 1 | Release 1 and ongoing |
+| 1B Evaluation sets | Phase 0 | Release 1 and ongoing |
+| 1C Workstation readiness | Phase 2 (preparation) | Release 4 |
+| 1D Base-model selection | Phase 2 | Release 4 |
+| 1E First commercial-eligible run | Phase 2 | Release 4 |
+| 1F Human evaluation and shadow mode | Phase 2 exit gate | Release 4 |
+| 1G Labelled experimental release | Phase 2 → Phase 3 (labelled experimental mode only) | Release 4 |
+
+The v1.1 amendment ([07](07-gated-amendment-v1-1.md)) adds requirement identifiers `SI-*`; none changes this table.
+
 ## Phases
 
 | Phase | Work | Output | Needs from the owner | Cost class |

@@ -36,7 +36,7 @@ Audited at `main` 79715ff, 2026-11-24. Method: read the repository's scripts and
 5. **CUDA training path** is unvalidated; the pipeline was developed for Apple silicon (doc 4).
 6. **SZSF rules unapproved**, so SZSF compliance cannot be measured as a pass/fail yet.
 7. **Tokenizer coverage** for Zomi has never been measured on any commercial candidate (doc 3; this container cannot reach Hugging Face).
-8. **Stale manifest:** `data/processed/language/manifest.json` (v2, 2026-10-17) lists 20,827 dictionary entries, but the database it describes holds 50,282 senses from the Translation Master. Rebuild or correct the manifest before it is cited as provenance.
+8. **Stale manifest (resolved after this audit was written):** the language manifest has since been rebuilt and records 50,282 dictionary entries and 1,775,043 parallel sentences (`data/processed/language/manifest.json`, schema-2 release contract: [DATA_RELEASES.md](../DATA_RELEASES.md)). Kept here for the audit trail.
 
 ## Reuse decisions
 

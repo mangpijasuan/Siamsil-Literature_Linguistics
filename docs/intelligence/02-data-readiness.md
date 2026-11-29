@@ -6,7 +6,7 @@ Numbers are produced by `python3 ml_pipeline/scripts/data_readiness_report.py` (
 
 | Question | Answer |
 |---|---|
-| Records eligible for **commercial** training today | **0** |
+| Records eligible for **commercial** training today | **0** (as of the 2026-11-24 figures; `essential_3000` is since `train: cleared` in `data/rights.json` as owner-original data, but its `commercial` use remains `needs_review`, so it does not change this row) |
 | Records eligible for **non-commercial** research training today | Bible verses (212,197 across 7 versions) and worship songs; the parallel corpus and dictionaries are **not** |
 | Human-verified corpus pairs | **0 of 1,775,043** |
 | Human-reviewed dictionary senses | **0 of 50,282** |

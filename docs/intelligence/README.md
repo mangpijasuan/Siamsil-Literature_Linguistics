@@ -1,7 +1,7 @@
 # Siamsil Intelligence — Phase 1 plan (model selection and data readiness)
 
 Status: **plan for owner review. Nothing here is trained, deployed, purchased or approved.**
-Prepared: 2026-11-24. Builds on, and does not replace, [OWN_MODEL_PLAN.md](../OWN_MODEL_PLAN.md).
+Prepared: 2026-11-24; amended (v1.1, draft) 2026-11-29. The amendment is not a competing master roadmap: see [07](07-gated-amendment-v1-1.md) §0. Builds on, and does not replace, [OWN_MODEL_PLAN.md](../OWN_MODEL_PLAN.md).
 
 ## One-paragraph answer
 
@@ -17,6 +17,8 @@ Siamsil already has the machine-learning plumbing (export, fine-tune, evaluate, 
 | 4 | [04-hardware-and-training.md](04-hardware-and-training.md) | GPU compatibility and resource estimates; 16 GB and 24 GB training configurations; cost estimates |
 | 5 | [05-evaluation-plan.md](05-evaluation-plan.md) | Reproducible evaluation plan |
 | 6 | [06-roadmap-and-go-no-go.md](06-roadmap-and-go-no-go.md) | SI Translate roadmap; go/no-go criteria |
+| 7 | [07-gated-amendment-v1-1.md](07-gated-amendment-v1-1.md) | **v1.1 amendment (draft):** architecture and cost-optimisation requirements, knowledge classes, gates, deferred and blocked items |
+| 8 | [08-capability-readiness-matrix.md](08-capability-readiness-matrix.md) | Repository-backed capability and readiness matrix (seven states) |
 | – | [data-readiness.json](data-readiness.json) | Machine-generated numbers (aggregate only) from `ml_pipeline/scripts/data_readiness_report.py` |
 
 ## Rules this plan keeps (from CLAUDE.md, the rights policy and the directive)
