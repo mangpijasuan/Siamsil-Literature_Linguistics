@@ -1,0 +1,168 @@
+{
+  "snapshot": {
+    "status": "HISTORICAL SNAPSHOT, not current evidence",
+    "generated": "2026-11-24",
+    "database_sha256_prefix_at_generation": "not recorded",
+    "not_regenerated_because": "the local database in the authoring environment (sha256 prefix e41f5479) does not match the committed language manifest (8cb18049d0a9), so a new run would not describe the current release",
+    "how_to_refresh": "python3 ml_pipeline/scripts/data_readiness_report.py --data-dir data --out docs/intelligence/data-readiness.json, run where the database matching the approved release and the current data/rights.json are present; then remove this block"
+  },
+  "parallel_corpus": {
+    "records": 1775043,
+    "unique_english": 1775040,
+    "unique_zomi": 1658081,
+    "zomi_strings_reused_for_several_english": 96159,
+    "english_with_several_zomi": 3,
+    "human_verified": 0,
+    "flagged_by_quality_checks": 66931,
+    "provider_generated_zomi_side": 1769117,
+    "no_model_recorded": 5926,
+    "by_model": {
+      "": 5926,
+      "gemini-2.5-flash": 403972,
+      "gemini-3-flash-preview": 906543,
+      "gemini-3-pro-preview": 7983,
+      "gemini-pro": 450619
+    },
+    "by_split": {
+      "test": 88474,
+      "train": 1597924,
+      "validation": 88645
+    },
+    "rights": {
+      "combined": {
+        "train": "blocked",
+        "display": "blocked",
+        "commercial": "blocked"
+      },
+      "english_side_tatoeba": {
+        "train": "needs_review",
+        "display": "needs_review",
+        "commercial": "needs_review"
+      },
+      "zomi_side_gemini": {
+        "train": "needs_review",
+        "display": "needs_review",
+        "commercial": "needs_review"
+      }
+    }
+  },
+  "dictionary": {
+    "senses": 50282,
+    "unique_headwords": 47060,
+    "by_source": {
+      "English–Zomi–Burmese Translation Master": 50282
+    },
+    "by_verification_status": {
+      "unreviewed": 50282
+    },
+    "by_usage_tier": {
+      "A": 21633,
+      "B": 24582,
+      "C": 4065,
+      "D": 2
+    },
+    "rights_translation_master_50k": {
+      "train": "needs_review",
+      "display": "needs_review",
+      "commercial": "needs_review"
+    }
+  },
+  "bible": {
+    "versions": [
+      {
+        "version": "BJB",
+        "language_iso": "mya",
+        "verses": 30938,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "not_permitted"
+        }
+      },
+      {
+        "version": "FCL",
+        "language_iso": "cfm",
+        "verses": 29661,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "not_permitted"
+        }
+      },
+      {
+        "version": "HCL06",
+        "language_iso": "cnh",
+        "verses": 28201,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "not_permitted"
+        }
+      },
+      {
+        "version": "TB77",
+        "language_iso": "ctd",
+        "verses": 30485,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "not_permitted"
+        }
+      },
+      {
+        "version": "TDB",
+        "language_iso": "ctd",
+        "verses": 30712,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "not_permitted"
+        }
+      },
+      {
+        "version": "WEB",
+        "language_iso": "eng",
+        "verses": 31098,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "cleared"
+        }
+      },
+      {
+        "version": "kjv",
+        "language_iso": "eng",
+        "verses": 31102,
+        "rights": {
+          "train": "cleared",
+          "display": "cleared",
+          "commercial": "needs_review"
+        }
+      }
+    ],
+    "verses_total": 212197
+  },
+  "rights_status_counts_by_use": {
+    "train": {
+      "blocked": 2,
+      "needs_review": 13,
+      "cleared": 8,
+      "not_permitted": 2
+    },
+    "display": {
+      "blocked": 1,
+      "needs_review": 11,
+      "unrecorded": 3,
+      "cleared": 8,
+      "not_permitted": 2
+    },
+    "commercial": {
+      "blocked": 1,
+      "needs_review": 7,
+      "unrecorded": 3,
+      "not_permitted": 13,
+      "cleared": 1
+    }
+  },
+  "note": "Aggregate numbers only. Rights are read from data/rights.json; this script grants nothing."
+}

@@ -190,3 +190,5 @@ All require backend authorization; audit every mutation. API designs should be f
 - No change of human-review permissions, rights status, paid billing, releases or deployment.
 - Documentation points to this file from `docs/ARCHITECTURE.md` and root `CLAUDE.md`.
 - PR contains tested command/output, known limitations, cost/privacy notes and explicit approvals needed for next phase.
+
+> See also: [Siamsil Intelligence amendment v1.1 (draft)](intelligence/07-gated-amendment-v1-1.md). It adds `SI-*` requirements that depend on QO-1/QO-3 and changes no QO milestone.

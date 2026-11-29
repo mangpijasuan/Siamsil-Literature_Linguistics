@@ -53,3 +53,5 @@ Choose the cheapest arm whose reviewer acceptance rate is within an agreed margi
 3. Write the evaluation harness that reports the table above.
 4. Run the experiment on approved text; record dated prices.
 5. Decide, then specify the paid route (separate document).
+
+> See also: [Siamsil Intelligence amendment v1.1 (draft)](intelligence/07-gated-amendment-v1-1.md) for metering, hard spending caps and measured caching requirements. It changes none of the decisions above.
