@@ -1,6 +1,6 @@
 # Siamsil Intelligence — gated amendment v1.1 (architecture and cost optimisation)
 
-Status: **DRAFT for owner review. Documentation plus one read-only reporting script and its test; no runtime change.** Nothing here is built, integrated, deployed, purchased or approved. It adds requirements and gates to the Phase 1 plan ([README](README.md)); it is **not a new master roadmap**.
+Status: **Directions approved by the owner on 2026-11-29 (D1–D4, section 2.1); draft until merged. Documentation plus one read-only reporting script and its test; no runtime change.** Nothing here is built, integrated, deployed, purchased or approved. It adds requirements and gates to the Phase 1 plan ([README](README.md)); it is **not a new master roadmap**.
 
 ## 0. How this amendment relates to existing plans
 
@@ -32,6 +32,19 @@ New identifiers added here use the prefix `SI-` and never reuse an existing iden
 | D2 | Approve RAG as **plan and evaluate only**, on authorised sources (SI-RAG-001). | A measurement design, no retrieval infrastructure and no new data flows. |
 | D3 | Confirm the deferred items in section 8 stay deferred. | No work scheduled. |
 | D4 | Confirm proprietary Zomi model training stays **Blocked** until the gates in section 9 are met. | Phase 1 plan unchanged. |
+
+### 2.1 Recorded owner decisions (2026-11-29)
+
+The project owner approved **Option A** for each decision, subject to preserving the existing architectural, governance, licensing, privacy and security requirements:
+
+| ID | Approved option | What it means |
+|---|---|---|
+| D1 | **A** | The "Approve now" requirements in section 3.1 are acceptance criteria for any later implementation PR. |
+| D2 | **A** | RAG is planned and evaluated only (SI-RAG-001): evaluation design, no infrastructure. |
+| D3 | **A** | The items in section 8 stay deferred under their stated conditions. |
+| D4 | **A** | Proprietary Zomi model training stays Blocked until the gates in section 9 are met. |
+
+The read-only reporting script and its test are retained. These approvals authorise no deployment, no paid provider activation and no exposure of restricted data. The pending owner decisions listed in section 7 remain pending and are not approved by this record.
 
 ## 3. Requirements added by this amendment
 
