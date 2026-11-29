@@ -40,7 +40,7 @@ Status: **DRAFT.** Repository-backed: every "evidence" path was checked to exist
 | Exact-match cache with measurement | SI-CCH-001 | **Proposed** | `docs/TRANSLATION_COST_PLAN.md` (draft; "measure hit rate first"); no cache code | SI-GOV-001/002; request-log measurement |
 | Human-approved knowledge repository | SI-KNW-001 | **Proposed** | Review workflow above covers dictionary and corpus review records; no repository for approved AI answers | SI-GOV-001; Review Center (QO-2) |
 | Quality-to-cost benchmarking | SI-EVAL-001 | **Not built** | Evaluation tooling above; no frozen sets, no cost fields in evaluation output | Frozen sets; SI-ECO-001 |
-| Provider commercial/privacy/DPA reviews | SI-PRV-001 | **Not built** | `QUALITY_OPERATOR_ARCHITECTURE.md` §4 states the requirement; no completed provider record; provider terms pages not reachable from the build environment | Owner-chosen provider list |
+| Provider commercial/privacy/DPA reviews | SI-PRV-001 | **Not built** (requirements written in [09](09-provider-and-model-verification.md); every provider unverified) | `QUALITY_OPERATOR_ARCHITECTURE.md` §4 states the requirement; no completed provider record; provider terms pages not reachable from the build environment | Owner-chosen provider list |
 | RAG evaluation on authorised sources | SI-RAG-001 | **Proposed** | `docs/TRANSLATION_COST_PLAN.md` lists RAG as a lever; `retrieval` use exists in `rights.json` (for example `bible_web`: `retrieval` cleared); no retrieval pipeline or evaluation | Frozen sets; authorised source list |
 
 ## C. Deferred, demonstrated-need and blocked

@@ -1,4 +1,11 @@
 {
+  "snapshot": {
+    "status": "HISTORICAL SNAPSHOT, not current evidence",
+    "generated": "2026-11-24",
+    "database_sha256_prefix_at_generation": "not recorded",
+    "not_regenerated_because": "the local database in the authoring environment (sha256 prefix e41f5479) does not match the committed language manifest (8cb18049d0a9), so a new run would not describe the current release",
+    "how_to_refresh": "python3 ml_pipeline/scripts/data_readiness_report.py --data-dir data --out docs/intelligence/data-readiness.json, run where the database matching the approved release and the current data/rights.json are present; then remove this block"
+  },
   "parallel_corpus": {
     "records": 1775043,
     "unique_english": 1775040,

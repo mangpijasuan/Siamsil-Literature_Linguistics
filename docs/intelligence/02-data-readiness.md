@@ -1,5 +1,7 @@
 # 2. Data-readiness report and rights/provenance report
 
+> **Historical snapshot (2026-11-24).** The figures below were not regenerated for v1.1: the database available when the amendment was written does not match the committed language manifest, so a new run would not describe the current release. Treat them as dated, not as current evidence, and refresh with the script where the matching database is present.
+
 Numbers are produced by `python3 ml_pipeline/scripts/data_readiness_report.py` (read-only, aggregate output, committed as [data-readiness.json](data-readiness.json)). Rights come from `data/rights.json` / [DATA_RIGHTS.md](../DATA_RIGHTS.md); **this report grants nothing.** Public availability does not establish commercial training rights.
 
 ## Headline
