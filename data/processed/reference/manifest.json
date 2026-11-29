@@ -1,9 +1,9 @@
 {
   "script": "import_reference_dictionaries.py",
   "script_version": "1.0.0",
-  "built_at": "2026-11-07T05:23:44+00:00",
+  "built_at": "2026-11-29T00:53:50+00:00",
   "database": "data/processed/reference/reference_dictionaries.sqlite",
-  "database_sha256": "2d09a972a6f69208df0ee363d470c61eca6f9c95e4e761bcfbd9d065ec758869",
+  "database_sha256": "82487ad77537ed71c1486156a8bbfcf58846603123b562aed87e2d8c8104a0e7",
   "config_sha256": "bf8b4013a71f41300d06af06dde7f87663d910b8c9c6d0d0a1200482ea1f717f",
   "sources": [
     {
@@ -51,7 +51,7 @@
         "native_confirmation_required": 2
       },
       "display_rights": "needs_review",
-      "train_rights": "needs_review",
+      "train_rights": "cleared",
       "rights_recorded": true
     }
   ],
