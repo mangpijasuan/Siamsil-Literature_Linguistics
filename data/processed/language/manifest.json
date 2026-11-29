@@ -1,12 +1,12 @@
 {
   "name": "siamsil-language",
   "version": "v2",
-  "created_at": "2026-11-29T00:44:41.587023+00:00",
+  "created_at": "2026-11-29T07:44:57.664027+00:00",
   "script_version": "1.4.0",
   "database": {
     "path": "data/processed/language/siamsil_language.sqlite",
     "bytes": 1662173184,
-    "sha256": "12833026d09ef4536bedae8dd164eb94249b63b1c6ac3ee2f81f8c1f562a346d"
+    "sha256": "8cb18049d0a9ff2a1909a2f2e67a7cd8e2cc010152f6330e1117a172d33009dc"
   },
   "counts": {
     "dictionary_entries": 50282,
@@ -26,8 +26,8 @@
     },
     "corpus_revisions": {
       "path": "corpus-revisions.jsonl",
-      "bytes": 12539,
-      "sha256": "3de24dd476b8fdc12def15c8e524ba267443d4eb480a84c8299501b21d0cb766"
+      "bytes": 12607,
+      "sha256": "1e2ef1a6c9f5854625c961af3d03fa725d7b4256c5f8f642ef94a713ab9a5cec"
     }
   },
   "evaluation_sets": [],
