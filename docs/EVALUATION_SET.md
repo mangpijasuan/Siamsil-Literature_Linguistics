@@ -5,6 +5,8 @@ Phase: [ROADMAP.md](ROADMAP.md) Phase 0
 
 The evaluation sets are the only trustworthy measure of Siamsil translation quality. The parallel corpus test split is machine-generated Zomi and measures agreement with Gemini, not correctness. Every model and retrieval change in Phase 2 is judged against these sets.
 
+> **Version 1 (categories, provenance of sources, owner source approval, coverage):** see [EVALUATION_SET_V1.md](EVALUATION_SET_V1.md).
+
 ## What we build
 
 Two hidden sets, one per direction:

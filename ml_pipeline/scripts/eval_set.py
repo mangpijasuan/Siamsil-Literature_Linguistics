@@ -17,6 +17,15 @@ A sources list has the columns id, domain, and either english (an en-zomi set) o
 build_language_db.py and export_datasets.py like a finished set, so the sentences are
 kept out of training from the day they are chosen, before any translation exists.
 
+Version-1 additions (docs/EVALUATION_SET_V1.md):
+  annotate FILE --meta CSV --out OUT
+                                add category, source_class and source_approved_by from a metadata CSV
+  approve-sources META --owner-code E01 --ids ... --out OUT
+                                the owner approves AI-drafted source sentences, row by row
+  coverage FILE --blueprint JSON
+                                report items per category against the blueprint's quotas
+  validate/manifest --profile v1   require category, source_class and reference_origin
+
 Each command exits non-zero when the set must not be frozen.
 """
 
@@ -36,6 +45,12 @@ SCHEMA_VERSION = 1
 DIRECTIONS = {"en-zomi", "zomi-en"}
 DOMAINS = ("conversation", "education", "government", "health", "religion", "news", "informal")
 OUTCOMES = {"accepted", "corrected", "adjudicated"}
+# Capability categories of the version-1 evaluation sets (docs/EVALUATION_SET_V1.md). Optional on older files.
+CATEGORIES = ("vocabulary", "grammar", "idiom", "contextual_meaning", "sentence", "cultural_nuance")
+# Where a source sentence came from. An AI-drafted source never counts as human-verified: it needs the owner's approval.
+SOURCE_CLASSES = ("human_written", "published_permitted", "ai_drafted")
+AI_DRAFTED = "ai_drafted"
+REFERENCE_ORIGINS = ("human",)  # a reference translation is written by a person, never by a model
 REQUIRED_TEXT = ("id", "direction", "domain", "source_text", "source_origin", "translator", "reviewer")
 
 
@@ -66,18 +81,26 @@ def _text(value: object) -> str:
 OWNER_SOLE = "owner_sole"
 
 
-def validate_items(items: list[dict], owner_code: str | None = None) -> tuple[list[str], list[str]]:
+def validate_items(
+    items: list[dict], owner_code: str | None = None, profile: str | None = None
+) -> tuple[list[str], list[str]]:
     """Return (errors, warnings). Errors block freezing; warnings are coverage gaps.
 
     A translator may also be the reviewer only under the owner's working-phase decision
     (docs/SZSF.md, "Owner-approved records"): the item says `"approval": "owner_sole"`, the caller
     names the owner's roster code with `owner_code`, and that code is both translator and reviewer.
-    Anyone else, or any item without the marker, still needs an independent reviewer."""
+    Anyone else, or any item without the marker, still needs an independent reviewer.
+
+    `category`, `source_class`, `source_approved_by` and `reference_origin` are optional on older files and
+    checked when present. `profile="v1"` makes `category`, `source_class` and `reference_origin` required.
+    An `ai_drafted` source must carry `source_approved_by` (the owner's code) before the set can freeze, and a
+    reference can only be `human`: no AI output is classed as human-verified without the owner's approval."""
     errors: list[str] = []
     warnings: list[str] = []
     seen_ids: set[str] = set()
     directions: Counter[str] = Counter()
     domains: Counter[str] = Counter()
+    categories: Counter[str] = Counter()
 
     for item in items:
         where = f"line {item['_line']}"
@@ -102,6 +125,35 @@ def validate_items(items: list[dict], owner_code: str | None = None) -> tuple[li
             errors.append(f"{where}: domain must be one of {list(DOMAINS)}")
         else:
             domains[domain] += 1
+
+        category = item.get("category")
+        if category is None:
+            if profile == "v1":
+                errors.append(f"{where}: 'category' is required in the v1 profile; one of {list(CATEGORIES)}")
+        elif category not in CATEGORIES:
+            errors.append(f"{where}: category must be one of {list(CATEGORIES)}")
+        else:
+            categories[category] += 1
+
+        source_class = item.get("source_class")
+        if source_class is None:
+            if profile == "v1":
+                errors.append(f"{where}: 'source_class' is required in the v1 profile; one of {list(SOURCE_CLASSES)}")
+        elif source_class not in SOURCE_CLASSES:
+            errors.append(f"{where}: source_class must be one of {list(SOURCE_CLASSES)}")
+        elif source_class == AI_DRAFTED:
+            approver = _text(item.get("source_approved_by"))
+            if not approver:
+                errors.append(f"{where}: an AI-drafted source needs the owner's approval ('source_approved_by') before freezing")
+            elif owner_code and approver != owner_code:
+                errors.append(f"{where}: source_approved_by must be the owner ({owner_code})")
+
+        reference_origin = item.get("reference_origin")
+        if reference_origin is None:
+            if profile == "v1":
+                errors.append(f"{where}: 'reference_origin' is required in the v1 profile ('human')")
+        elif reference_origin not in REFERENCE_ORIGINS:
+            errors.append(f"{where}: reference_origin must be 'human'; an AI-written reference is never an evaluation reference")
 
         references = item.get("references")
         if not isinstance(references, list) or not references or not all(_text(r) for r in references):
@@ -135,6 +187,10 @@ def validate_items(items: list[dict], owner_code: str | None = None) -> tuple[li
     missing = [d for d in DOMAINS if domains[d] == 0]
     if items and missing:
         warnings.append(f"no items for domains: {', '.join(missing)}")
+    if items and categories:
+        uncovered = [c for c in CATEGORIES if categories[c] == 0]
+        if uncovered:
+            warnings.append(f"no items for categories: {', '.join(uncovered)}")
 
     return errors, warnings
 
@@ -256,6 +312,8 @@ def build_manifest(path: Path, items: list[dict]) -> dict:
         "by_domain": {d: sum(1 for i in items if i.get("domain") == d) for d in DOMAINS},
         "by_outcome": dict(sorted(Counter(i.get("review_outcome") for i in items).items(), key=str)),
         "by_approval": dict(sorted(Counter(i.get("approval") or "independent" for i in items).items())),
+        "by_category": {c: sum(1 for i in items if i.get("category") == c) for c in CATEGORIES},
+        "by_source_class": {c: sum(1 for i in items if i.get("source_class") == c) for c in SOURCE_CLASSES},
         "independently_reviewed": all(i.get("approval") != OWNER_SOLE for i in items),
     }
 
@@ -273,7 +331,7 @@ def _load_or_exit(path: Path) -> list[dict]:
 
 def cmd_validate(args: argparse.Namespace) -> int:
     items = _load_or_exit(args.file)
-    errors, warnings = validate_items(items, args.owner_code)
+    errors, warnings = validate_items(items, args.owner_code, args.profile)
     if any(i.get("approval") == OWNER_SOLE for i in items):
         print("note: owner-only review (owner_sole); this set is not independently reviewed")
     for warning in warnings:
@@ -338,7 +396,7 @@ def cmd_check_sources(args: argparse.Namespace) -> int:
 
 def cmd_manifest(args: argparse.Namespace) -> int:
     items = _load_or_exit(args.file)
-    errors, _ = validate_items(items, args.owner_code)
+    errors, _ = validate_items(items, args.owner_code, args.profile)
     if errors or not items:
         print("error: set does not validate; run 'validate' first")
         return 1
@@ -380,6 +438,96 @@ def cmd_owner_approve(args: argparse.Namespace) -> int:
     return 0
 
 
+META_FIELDS = ("category", "source_class", "source_approved_by")
+
+
+def read_meta(path: Path) -> dict[str, dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if "id" not in (reader.fieldnames or []):
+            raise SystemExit(f"error: {path} needs an 'id' column")
+        return {row["id"].strip(): {k: (row.get(k) or "").strip() for k in META_FIELDS} for row in reader if (row.get("id") or "").strip()}
+
+
+def cmd_annotate(args: argparse.Namespace) -> int:
+    """Copy category, source class and the owner's source approval onto items by id. Never edits the input."""
+    if args.out.resolve() == args.file.resolve():
+        print("error: write to a new file with --out; the input is never changed")
+        return 1
+    items = _load_or_exit(args.file)
+    meta = read_meta(args.meta)
+    missing = [i["id"] for i in items if i.get("id") not in meta]
+    if missing:
+        print(f"error: no metadata row for {len(missing)} items, for example {missing[:3]}")
+        return 1
+    out = []
+    for item in items:
+        item = {k: v for k, v in item.items() if k != "_line"}
+        for field, value in meta[item["id"]].items():
+            if value:
+                item[field] = value
+        if args.references_human:
+            item["reference_origin"] = "human"
+        out.append(item)
+    args.out.write_text("".join(json.dumps(i, ensure_ascii=False) + "\n" for i in out), encoding="utf-8")
+    print(f"annotated {len(out)} items; wrote {args.out}")
+    return 0
+
+
+def cmd_approve_sources(args: argparse.Namespace) -> int:
+    """The owner approves chosen AI-drafted sources. Only the ids listed are touched; nothing is approved by default."""
+    if args.out.resolve() == args.meta.resolve():
+        print("error: write to a new file with --out; the input is never changed")
+        return 1
+    with args.meta.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        fields = list(reader.fieldnames or [])
+        rows = list(reader)
+    for needed in ("id", "source_class"):
+        if needed not in fields:
+            print(f"error: {args.meta} needs a '{needed}' column")
+            return 1
+    if "source_approved_by" not in fields:
+        fields.append("source_approved_by")
+    chosen = set(args.ids)
+    unknown = chosen - {r["id"] for r in rows}
+    if unknown:
+        print(f"error: unknown ids: {', '.join(sorted(unknown))}")
+        return 1
+    approved = 0
+    for row in rows:
+        row.setdefault("source_approved_by", "")
+        if row["id"] in chosen and row["source_class"] == AI_DRAFTED:
+            row["source_approved_by"] = args.owner_code
+            approved += 1
+    with args.out.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"approved {approved} AI-drafted sources as {args.owner_code}; wrote {args.out}")
+    return 0
+
+
+def coverage_report(items: list[dict], blueprint: dict) -> tuple[dict[str, dict[str, int]], list[str]]:
+    """Items per category against the blueprint's minimum. Returns (table, gaps)."""
+    minimum = blueprint.get("minimum_items_per_category", {})
+    counts = Counter(i.get("category") for i in items)
+    table = {c: {"have": counts[c], "need": int(minimum.get(c, 0))} for c in CATEGORIES}
+    gaps = [f"{c}: {row['have']} of {row['need']}" for c, row in table.items() if row["have"] < row["need"]]
+    return table, gaps
+
+
+def cmd_coverage(args: argparse.Namespace) -> int:
+    items = _load_or_exit(args.file)
+    blueprint = json.loads(args.blueprint.read_text(encoding="utf-8"))
+    table, gaps = coverage_report(items, blueprint)
+    for category, row in table.items():
+        print(f"{category:20} {row['have']:5} / {row['need']}")
+    for gap in gaps:
+        print(f"gap: {gap}")
+    return 1 if gaps and args.strict else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -393,6 +541,7 @@ def main(argv: list[str] | None = None) -> int:
     validate = commands.add_parser("validate")
     validate.add_argument("file", type=Path)
     validate.add_argument("--owner-code", help="the owner's roster code; allows owner_sole items (docs/SZSF.md)")
+    validate.add_argument("--profile", choices=["v1"], help="v1 requires category, source_class and reference_origin")
     validate.set_defaults(run=cmd_validate)
 
     approve = commands.add_parser("owner-approve", help="the owner marks their own translations reviewed")
@@ -411,7 +560,29 @@ def main(argv: list[str] | None = None) -> int:
     manifest = commands.add_parser("manifest")
     manifest.add_argument("file", type=Path)
     manifest.add_argument("--owner-code", help="the owner's roster code; allows owner_sole items")
+    manifest.add_argument("--profile", choices=["v1"], help="v1 requires category, source_class and reference_origin")
     manifest.set_defaults(run=cmd_manifest)
+
+    annotate = commands.add_parser("annotate", help="add v1 metadata to items by id")
+    annotate.add_argument("file", type=Path)
+    annotate.add_argument("--meta", type=Path, required=True, help="CSV: id, category, source_class, source_approved_by")
+    annotate.add_argument("--out", type=Path, required=True)
+    annotate.add_argument("--references-human", action="store_true",
+                          help="assert that every reference was written by a person (sets reference_origin=human)")
+    annotate.set_defaults(run=cmd_annotate)
+
+    approve_sources = commands.add_parser("approve-sources", help="the owner approves AI-drafted source sentences")
+    approve_sources.add_argument("meta", type=Path)
+    approve_sources.add_argument("--owner-code", required=True)
+    approve_sources.add_argument("--ids", nargs="+", required=True)
+    approve_sources.add_argument("--out", type=Path, required=True)
+    approve_sources.set_defaults(run=cmd_approve_sources)
+
+    cover = commands.add_parser("coverage", help="items per category against the blueprint")
+    cover.add_argument("file", type=Path)
+    cover.add_argument("--blueprint", type=Path, required=True)
+    cover.add_argument("--strict", action="store_true", help="exit non-zero when a category is under its minimum")
+    cover.set_defaults(run=cmd_coverage)
 
     args = parser.parse_args(argv)
     return args.run(args)
