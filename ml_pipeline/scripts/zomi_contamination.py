@@ -34,6 +34,7 @@ WEAK_RATIO = 30.0
 WEAK_MAX_TEDIM = 3
 SUSPECT_OOV = 0.5            # share of a pair's words never seen in human Tedim text
 SUSPECT_MIN_TOKENS = 4
+DECISIONS = ("confirm", "reject", "unsure")
 
 
 def tokens(text: str) -> list[str]:
@@ -117,12 +118,33 @@ def owner_corrections(data_repo: Path) -> list[dict]:
     return [r for r in rows if r.get("zomi_corrected")]
 
 
-def make_lexicon(bible_db: Path, data_repo: Path):
+def load_decisions(path: Path | None) -> dict[str, str]:
+    """Owner decisions from a markers.csv: token -> confirm | reject | unsure (blank rows are ignored)."""
+    if path is None:
+        return {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = csv.DictReader(handle)
+        return {r["token"]: r["owner_decision"].strip().lower() for r in rows
+                if (r.get("owner_decision") or "").strip().lower() in DECISIONS}
+
+
+def apply_decisions(markers: dict[str, dict], decisions: dict[str, str]) -> dict[str, dict]:
+    """reject drops a marker (fine Tedim, a name or a loanword); confirm keeps it and makes it strong; unsure changes nothing."""
+    out = {}
+    for token, m in markers.items():
+        decision = decisions.get(token)
+        if decision == "reject":
+            continue
+        out[token] = {**m, "class": "strong"} if decision == "confirm" else m
+    return out
+
+
+def make_lexicon(bible_db: Path, data_repo: Path, decisions: dict[str, str] | None = None):
     corrections = owner_corrections(data_repo)
     # The corrections are the test: they are kept out of the vocabulary, so a fixed sentence is not "known" by construction.
     tedim = human_tedim(bible_db, data_repo, [])
     foreign = {name: count(bible_texts(bible_db, version)) for version, name in FOREIGN.items()}
-    return tedim, build_lexicon(tedim, foreign), corrections
+    return tedim, apply_decisions(build_lexicon(tedim, foreign), decisions or {}), corrections
 
 
 def run_lexicon(args) -> int:
@@ -140,7 +162,8 @@ def run_lexicon(args) -> int:
 
 
 def run_score(args) -> int:
-    tedim, markers, corrections = make_lexicon(args.bible_db, args.data_repo)
+    decisions = load_decisions(args.decisions)
+    tedim, markers, corrections = make_lexicon(args.bible_db, args.data_repo, decisions)
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
     # Validation on the owner's own corrections: the machine Zomi should be flagged, the corrected Zomi should not.
@@ -166,7 +189,7 @@ def run_score(args) -> int:
            for t, n in seen_markers.most_common(50)]
     total = sum(by_label.values())
     summary = {"pairs": total, "by_label": dict(by_label), "by_model": {m: dict(c) for m, c in by_model.items()},
-               "markers": len(markers), "human_tedim_words": sum(tedim.values()),
+               "markers": len(markers), "owner_decisions": dict(Counter(decisions.values())), "human_tedim_words": sum(tedim.values()),
                "validation": validation, "top_strong_markers_in_corpus": top,
                "note": "Flags mean look at this, not wrong. No pair was changed or approved."}
     (args.out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -181,6 +204,7 @@ def main(argv=None) -> int:
     parser.add_argument("--bible-db", type=Path, default=root / "data/processed/bible/bible_versions.sqlite")
     parser.add_argument("--db", type=Path, default=root / "data/processed/language/siamsil_language.sqlite")
     parser.add_argument("--data-repo", type=Path, default=root.parent / "siamsil-data")
+    parser.add_argument("--decisions", type=Path, help="markers.csv with the owner_decision column filled in (confirm / reject / unsure)")
     parser.add_argument("--out-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     return run_lexicon(args) if args.command == "lexicon" else run_score(args)

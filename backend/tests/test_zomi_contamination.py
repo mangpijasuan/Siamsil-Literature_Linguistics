@@ -100,6 +100,24 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["label"], "no_marker")
 
 
+class DecisionTests(unittest.TestCase):
+    markers = {"alpha": {"class": "weak", "tedim": 0}, "beta": {"class": "strong", "tedim": 0}, "gamma": {"class": "weak", "tedim": 0}}
+
+    def test_reject_drops_confirm_makes_strong_unsure_keeps(self):
+        out = zc.apply_decisions(self.markers, {"alpha": "confirm", "beta": "reject", "gamma": "unsure"})
+        self.assertEqual(sorted(out), ["alpha", "gamma"])
+        self.assertEqual(out["alpha"]["class"], "strong")
+        self.assertEqual(out["gamma"]["class"], "weak")
+        self.assertEqual(self.markers["beta"]["class"], "strong")  # input untouched
+
+    def test_load_decisions_ignores_blank_and_unknown_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "markers.csv"
+            path.write_text("token,class,owner_decision,notes\nalpha,strong,Confirm,\nbeta,strong,,\ngamma,weak,maybe,\ndelta,weak,reject,x\n", encoding="utf-8")
+            self.assertEqual(zc.load_decisions(path), {"alpha": "confirm", "delta": "reject"})
+        self.assertEqual(zc.load_decisions(None), {})
+
+
 class BibleReadTests(unittest.TestCase):
     def test_reads_only_the_requested_version_read_only(self):
         with tempfile.TemporaryDirectory() as folder:
