@@ -48,6 +48,8 @@ This measures the training corpus. It does not replace the human evaluation sets
 
    Each rated pair is appended to the reviews file as one JSON line: the pair's stable hash, meaning, fluency, correction, notes, reviewer code, review date, the time it was recorded, and batch. It holds no sentence text and is never edited. A reviewer who rates a pair again adds a newer line, which replaces their earlier one; running `record` twice on the same sheet saves nothing new, and the same pair rated again in a later batch is saved as a new review. If any row is wrong (a score other than 0-2, English or Zomi text changed in the sheet, even only punctuation or capital letters, or a reviewer not in the roster), nothing is saved and the rows are listed. Sheets exported before `key.csv` had `pair_hash` need `--database` with the database they were exported from.
 
+> *Authority note (owner decision 2026-11-19, [GOVERNANCE.md](GOVERNANCE.md)):* the owner is the sole final approver of Standard Zomi. The lead-editor step below applies to other helpers; the owner may approve as `owner_sole`, and nobody else's approval overrides the owner. A machine-made pair is still never `HUMAN_APPROVED` without a recorded human approval.
+
 5. **Lead-editor approval.** A rating alone never verifies a machine-made pair. Pairs that enough reviewers rated acceptable are listed for a lead editor, who must not have reviewed them:
 
    ```bash

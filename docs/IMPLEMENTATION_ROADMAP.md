@@ -53,7 +53,7 @@ Agreed order, 2026-10-25. Each step lists what must be true before it counts as 
 1. [x] **Merge #29, #27, #28** after checking CI. All three merged 2026-10-25 on green CI.
 2. [-] **Roadmap v2**: this document. Done when merged.
 3. [ ] **Human-review pilot and protected benchmark.**
-   - [ ] The project owner creates the private reviewer roster in the `siamsil-data` repository (`reviews/roster.csv`: code, role, name), with at least one reviewer and one lead editor who are different people. Pass it to every `review_sample.py` command as `--roster ../siamsil-data/reviews/roster.csv`, as `docs/GENERATOR_REVIEW.md` does.
+   - [ ] The project owner creates the private reviewer roster in the `siamsil-data` repository (`reviews/roster.csv`: code, role, name), with the `owner` role for the project owner, who acts as reviewer and approver of Standard Zomi (`owner_sole`). Additional reviewers and lead editors are optional helpers; their confirmation never overrides the owner. Pass it to every `review_sample.py` command as `--roster ../siamsil-data/reviews/roster.csv`, as `docs/GENERATOR_REVIEW.md` does.
    - [ ] Export the 800-pair review sample. Reviewers rate it; a lead editor approves or rejects (`docs/GENERATOR_REVIEW.md`).
    - [ ] Keep the decisions in `siamsil-data` (`reviews/corpus-reviews.jsonl`, passed as `--reviews`), never in this repository.
    - [ ] Freeze the 300 English benchmark sentences, then have qualified translators produce the Zomi (`testset-sheet`, `docs/EVALUATION_SET.md`). Measure reviewer agreement.

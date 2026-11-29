@@ -39,7 +39,7 @@ Status: **plan.** The pipeline exists for a Bible-only model (`nllb-zomi-bible-v
 
 Order of value:
 
-1. Owner and reviewer corrections of corpus pairs (`review_sample.py`, `corpus_revisions.py`), approved by a lead editor.
+1. Owner and reviewer corrections of corpus pairs (`review_sample.py`, `corpus_revisions.py`), approved by the owner (the sole final approver of Standard Zomi; a lead editor's confirmation is optional).
 2. Daily-use phrases reviewed by teachers.
 3. New sentences written by native speakers, with consent recorded.
 4. Sources where the holder gives written permission, recorded in DATA_RIGHTS.md and confirmed by a second person.
