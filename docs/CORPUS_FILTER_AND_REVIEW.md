@@ -90,3 +90,16 @@ python3 ml_pipeline/scripts/zomi_contamination.py score   --out-dir ../siamsil-d
 ```
 
 `markers.csv` lists every marker with its counts and an **owner_decision** column to confirm or reject it (confirming the top 50 covers about three quarters of the flagged pairs). `pair-scores.jsonl` holds pair hashes and labels only (`contaminated`, `suspect`; `no_marker` is not "clean"), and `summary.json` has counts by model. The score is validated on the owner's own corrections, which are kept out of the vocabulary. A flag means "look at this", not "wrong", and nothing is edited or approved. Keep the outputs in the private data repository.
+
+## Owner word rules (`owner_rule_applied`)
+
+Some words in the machine Zomi are not Zomi (Tedim) and have one right replacement (for example a Falam or Hakha word
+the owner confirmed). Fixing them one pair at a time is not practical, and writing them as corrections would mark
+thousands of unchecked pairs as human-verified. So the owner decides a *word rule* once, in
+`reviews/corpus-rules.jsonl` in siamsil-data (`owner_sole`, append-only; see `ml_pipeline/scripts/corpus_rules.py`).
+
+`build_language_db.py` applies the rules after the reviews and the hand corrections (`--rules FILE`, or the file in
+siamsil-data when present). A pair changed by a rule stays **unverified** with its quality score, gets the flag
+`owner_rule_applied`, and keeps the original Zomi in `raw_target_text`. Pairs a person corrected or a reviewer
+rejected are never touched. Withdraw a rule by recording `withdrawn` for the word and building again.
+Words whose right replacement depends on the sentence (and words with no replacement) stay flagged by the filter, not ruled.

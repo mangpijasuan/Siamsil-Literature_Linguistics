@@ -39,6 +39,7 @@ from pathlib import Path
 
 import corpus_reviews
 import corpus_revisions
+import corpus_rules
 from data_repo import DataRepo, ParallelParts, SourceError, default_data_repo
 from data_repo import fingerprint as repo_fingerprint
 
@@ -943,6 +944,35 @@ def apply_revisions(con: sqlite3.Connection, revisions: dict[str, dict]) -> dict
             ("applied", "already_applied", "skipped_changed_text", "skipped_rejected", "not_in_corpus")}
 
 
+def apply_rules(con: sqlite3.Connection, rules: dict[str, str]) -> dict[str, int]:
+    """Apply the owner's approved word rules (corpus_rules.py), after the reviews and the hand corrections.
+
+    A rule is not a review of the sentence: the pair stays unverified, keeps its quality score and gets the flag
+    `owner_rule_applied`. Pairs a person corrected (verified) or a reviewer rejected are left alone. The original
+    Zomi stays in `raw_target_text`. Search is updated with the new text.
+    """
+    compiled = corpus_rules.compile_rules(rules)
+    counts: Counter[str] = Counter()
+    rows = con.execute(
+        "SELECT id, normalized_target_text, quality_flags FROM parallel_sentences WHERE verified = 0").fetchall()
+    for row_id, current, flags_json in rows:
+        after, hit = corpus_rules.apply_to_text(current or "", compiled)
+        if not hit:
+            continue
+        flags = json.loads(flags_json or "[]")
+        if "reviewer_rejected" in flags:
+            counts["skipped_rejected"] += 1
+            continue
+        if corpus_rules.FLAG not in flags:
+            flags.append(corpus_rules.FLAG)
+        con.execute("UPDATE parallel_sentences SET normalized_target_text = ?, quality_flags = ? WHERE id = ?",
+                    (after, json.dumps(flags, ensure_ascii=False), row_id))
+        con.execute("UPDATE parallel_fts SET normalized_target_text = ? WHERE rowid = ?", (after, row_id))
+        counts["pairs_changed"] += 1
+    con.commit()
+    return {"pairs_changed": counts["pairs_changed"], "skipped_rejected": counts["skipped_rejected"]}
+
+
 def release_manifest(
     database: Path,
     source_files: dict[str, Path | dict],
@@ -1127,6 +1157,12 @@ def main() -> None:
         f"without it, {display_path(DEFAULT_REVISIONS)} is applied if present",
     )
     parser.add_argument(
+        "--rules",
+        type=Path,
+        help="Owner-approved word rules (corpus_rules.py). Must exist when given; without it, "
+        "reviews/corpus-rules.jsonl in siamsil-data is applied if present",
+    )
+    parser.add_argument(
         "--dictionary-revisions",
         type=Path,
         help="Approved dictionary corrections (dictionary_review.py revise). Must exist when given; without it, "
@@ -1162,6 +1198,17 @@ def main() -> None:
         revision_records = corpus_revisions.load(args.revisions)
     except ValueError as error:
         sys.exit(f"Saved corrections are not usable, nothing was built: {error}")
+
+    if args.rules is not None and not args.rules.exists():
+        sys.exit(f"Rules file not found: {args.rules}")
+    rules_path = args.rules
+    if rules_path is None:
+        candidate = (args.data_repo or default_data_repo()) / "reviews" / "corpus-rules.jsonl"
+        rules_path = candidate if args.raw is None and candidate.exists() else None
+    try:
+        rule_records = corpus_rules.load(rules_path) if rules_path else []
+    except ValueError as error:
+        sys.exit(f"Word rules are not usable, nothing was built: {error}")
 
     if not args.eval:
         args.eval = default_eval_paths()
@@ -1253,6 +1300,11 @@ def main() -> None:
         print(f"Applying approved corrections from {display_path(args.revisions)}…")
         revision_counts = apply_revisions(con, corpus_revisions.latest_revisions(revision_records))
         print("  " + "  ".join(f"{name}: {count:,}" for name, count in revision_counts.items()))
+    rules = corpus_rules.active_rules(rule_records)
+    if rules:
+        print(f"Applying {len(rules):,} owner word rules from {rules_path.name}…")
+        rule_counts = apply_rules(con, rules)
+        print("  " + "  ".join(f"{name}: {count:,}" for name, count in rule_counts.items()))
     verified_pairs = con.execute("SELECT COUNT(*) FROM parallel_sentences WHERE verified = 1").fetchone()[0]
 
     dictionary_record: Path | dict = (
@@ -1343,6 +1395,7 @@ def main() -> None:
             "parallel_csv": parallel_record,
             **({"corpus_reviews": args.reviews} if review_records else {}),
             **({"corpus_revisions": args.revisions} if revision_records else {}),
+            **({"corpus_rules": rules_path} if rule_records else {}),
             **({"applied_dictionary": args.applied_dictionary} if args.applied_dictionary is not None else {}),
         },
         eval_files=args.eval,
