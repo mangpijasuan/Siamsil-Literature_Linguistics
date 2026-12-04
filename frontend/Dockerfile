@@ -1,11 +1,14 @@
-FROM node:22
+FROM node:22-slim
 
 WORKDIR /app
+# Run as the unprivileged "node" user that ships with the image, not root.
+RUN chown node:node /app
+USER node
 
-COPY package*.json ./
+COPY --chown=node:node package*.json ./
 RUN npm ci
 
-COPY . .
+COPY --chown=node:node . .
 ARG NEXT_PUBLIC_API_URL=http://localhost:8001
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 RUN npm run build
