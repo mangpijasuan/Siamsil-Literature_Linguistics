@@ -3,6 +3,7 @@
   "decided_by": "O01",
   "source_document": "data_rights_all_cleared.json",
   "meaning": "Owner authorization recorded separately; not an effective rights grant or linguistic approval.",
+  "effective_registry": "data/rights.json is the only effective register and is unchanged by this record; no code reads this file",
   "decisions": {
     "parallel_corpus": {
       "display": "owner_authorized",
