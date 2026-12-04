@@ -1,4 +1,4 @@
-<h1 align="center">SIAMSIL</h1>
+<h1 align="center">SIAMSIL LINGUISTICS</h1>
 <p align="center"><strong>Digital home for the Zomi language</strong></p>
 <p align="center">A community-centered language platform for dictionary lookup, translation retrieval, Bible reading, and learning resources.</p>
 <p align="center">
