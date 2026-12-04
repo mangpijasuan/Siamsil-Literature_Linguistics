@@ -1,5 +1,7 @@
 # Siamsil Zomi Standard Format (SZSF)
 
+> **2026-12-03 governance decision:** See [SZSF institutional architecture](SZSF_INSTITUTIONAL_ARCHITECTURE.md) for the approved Standard Form umbrella, SZSD, SZST, SZSG and SZSO. Existing interchange format and runtime contracts remain unchanged; the forthcoming SZSD master is pending validation and release.
+
 Version 1.0 · Updated 2026-11-08
 
 > The Siamsil Zomi Standard Format (SZSF) is the authoritative data schema and linguistic file standard developed by Siamsil
