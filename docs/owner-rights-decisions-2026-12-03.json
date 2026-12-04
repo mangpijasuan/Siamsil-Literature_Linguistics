@@ -1,0 +1,242 @@
+{
+  "decision_date": "2026-12-03",
+  "decided_by": "O01",
+  "source_document": "data_rights_all_cleared.json",
+  "meaning": "Owner authorization recorded separately; not an effective rights grant or linguistic approval.",
+  "decisions": {
+    "parallel_corpus": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "parallel_corpus_english_tatoeba": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "parallel_corpus_zomi_gemini": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_original": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_iso_improved": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "daily_use_phrases": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "zomi_worship_songs": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_tdb": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_tb77": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_fcl": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_hcl06": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_kjv": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_bjb": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "bible_web": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "translation_master_50k": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "essential_3000": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "haokip_lind_2011": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "primer_lia_cingsen": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "zokam_le_zolai_2013": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "lam_thang_2002_heart_idioms": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "zolai_standard_format_2018": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "zomi_standard_dictionary": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "tongdot": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "paumkim_zomi_sheets": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "zomi_bethel_church_web": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    },
+    "owner_zomi_headwords": {
+      "display": "owner_authorized",
+      "retrieval": "owner_authorized",
+      "local_embeddings": "owner_authorized",
+      "external_llm": "owner_authorized",
+      "commercial_inference": "owner_authorized",
+      "train": "owner_authorized",
+      "redistribute": "owner_authorized"
+    }
+  }
+}
