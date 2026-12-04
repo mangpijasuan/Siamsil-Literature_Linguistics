@@ -1,4 +1,4 @@
-# Contributing to Siamsil
+# Contributing to Siamsil Linguistics
 
 Siamsil is a community-centered Zomi language project. Contributions to software, documentation, and language resources are welcome, subject to review and applicable data rights.
 
