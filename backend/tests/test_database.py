@@ -98,6 +98,8 @@ class DatabaseTests(unittest.TestCase):
                 "dictionary_sources",
                 "dictionary_entries",
                 "dictionary_senses",
+                "dictionary_review_records",
+                "dictionary_revisions",
                 "dictionary_equivalents",
                 "dictionary_examples",
                 "dictionary_issues",

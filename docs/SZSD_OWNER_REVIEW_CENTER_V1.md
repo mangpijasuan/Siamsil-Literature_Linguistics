@@ -1,6 +1,6 @@
 # SZSD Owner Review Center v1.0: architecture and design
 
-Status: **DESIGN FOR INDEPENDENT REVIEW. Nothing in this document is built.** No code, migration, route, dependency or deployment accompanies it, and implementation does not start until the architecture, security model, data boundaries and acceptance criteria are approved.
+Status: **DESIGN APPROVED by the owner (D1–D9, 2026-12-04). RC-1 (the data layer) is implemented; RC-2 onward is not.** See section 16 for what exists. No route, UI, deployment or real-data access exists.
 
 Tags used throughout: **[Existing]** is verified in the repository at `a6435bf`. **[Proposed]** is new and needs approval. **[Decision]** is an open question for the owner.
 
@@ -322,3 +322,30 @@ All tests use synthetic fixtures. Sockets are blocked in backend tests.
 ## 15. Boundaries kept
 
 O01 remains the sole required linguistic authority. Linguistic approval is not rights clearance and approves no use. No publishing or release is possible from the Review Center, and the protected release workflow stays paused. The current 50K dictionary stays the build input until the SZSD master completes the approved cutover. No AI assistance is included; any later suggestions must be proposals, disabled by default, and may not process restricted text with an external provider. No restricted raw data was accessed to produce this design, and development uses synthetic fixtures only.
+
+## 16. Implementation status
+
+### 16.1 Owner decisions recorded (2026-12-04)
+
+D1 to D9 were approved as recommended: D1 local or private first, never the public API until the data gates are met; D2 PostgreSQL is the one decision store with JSON-lines export; D3 a `deferral` record kind; D4 one pinned OIDC subject bound to O01; D5 an OIDC provider is still to be chosen (needed from RC-4); D6 a server-side session; D7 internal owner review is distinct from `display` (to be recorded in the rights policy before real data); D8 `published` is read-only; D9 reasons required for reject and defer.
+
+### 16.2 RC-1: data layer (built, development only)
+
+| Item | Where |
+|---|---|
+| Migration `20261204_0007` (reversible; upgrade, downgrade and upgrade verified; `alembic check` clean) | `backend/migrations/versions/` |
+| `row_version` on senses and entries; `dictionary_review_records` and `dictionary_revisions` tables; append-only triggers on both and on `audit_events` | migration and `backend/models/dictionary_review.py` |
+| Repository: content hash, sense snapshot, import and export parity, owner-only decision records bound to row version and content hash, sense edits with revisions | `backend/dictionary/review_repository.py` |
+| `deferral` kind in the existing contract (old files load and decide unchanged) | `ml_pipeline/scripts/dictionary_reviews.py` |
+| Import and export command | `backend/scripts/dictionary_review_records.py` |
+| Tests: 34 new, on synthetic data, including a concurrent-edit test | `backend/tests/test_dictionary_review_records.py` |
+
+### 16.3 Deviations and findings from building it
+
+1. **Entry editing is deferred to RC-3.** Changing a headword changes `match_key`, which can collide with another entry, and the existing rule is that nothing is merged automatically. A collision needs an owner rule first (new decision **D10**). RC-1 edits senses only; the revisions table already supports entries.
+2. **The new records table references `review_imports`**, the same import log the corpus decisions use. That keeps one provenance log, but it means `TRUNCATE review_imports` now also needs the new table; the one existing test that does so was updated.
+3. **`audit_events` is now append-only by trigger.** One existing test deleted its own audit rows and now lifts the trigger for that cleanup. No application code updated or deleted audit rows.
+4. **The reject mapping.** The existing contract judges the Zomi, so an owner rejection will be written as a `review` of `wrong` plus an owner `approval` of `reject` (RC-3); the reason goes in `notes`.
+5. **Search indexes** (trigram) move to RC-2 with the read endpoints, so RC-1 does not require the `pg_trgm` extension. Only a btree index on review state was added.
+6. **A privacy test caught a real defect during RC-1:** an error message echoed a caller-supplied field name. It no longer does, and the test stays.
+7. **Not yet done:** the state machine that chooses `status` and `review_status` for each decision (RC-3), the owner role and routes (RC-2), `hide_parameters` on the engine and the traceback logger fix (RC-2, before any real data), and everything in the UI.

@@ -250,7 +250,8 @@ def cmd_export(args: argparse.Namespace) -> int:
     if roster is not None and not dr.acts_as(roster, args.reviewer, "reviewer"):
         sys.exit(f"{args.reviewer} is not listed as a reviewer in {reviews_dir / 'roster.csv'}")
     batches = load_batches(reviews_dir / "dictionary-batches.jsonl")
-    reviewed = {record["sense_id"] for record in dr.load(reviews_dir / "dictionary-reviews.jsonl")}
+    reviewed = {record["sense_id"] for record in dr.load(reviews_dir / "dictionary-reviews.jsonl")
+                if dr.kind_of(record) != "deferral"}  # a deferred sense is offered again
     taken = set() if args.again else {sense for batch in batches for sense in batch["sense_ids"]}
 
     where = ["s.review_status = 'unreviewed'", "s.status NOT IN ('rejected', 'deferred')",

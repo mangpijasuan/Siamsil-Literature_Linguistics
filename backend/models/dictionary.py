@@ -17,6 +17,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Index,
     Integer,
     SmallInteger,
     String,
@@ -80,6 +81,8 @@ class DictionaryEntry(Base):
     merged_into: Mapped[Optional[str]] = mapped_column(String(16), ForeignKey("dictionary_entries.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Optimistic concurrency for the Owner Review Center (docs/SZSD_OWNER_REVIEW_CENTER_V1.md).
+    row_version: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="1")
 
 
 class DictionarySense(Base):
@@ -91,6 +94,7 @@ class DictionarySense(Base):
         CheckConstraint("id ~ '^(ZD|ZS)-[0-9]{6,}$'", name="ck_dictionary_senses_id"),
         CheckConstraint(_in("status", SENSE_STATUSES), name="ck_dictionary_senses_status"),
         CheckConstraint(_in("review_status", REVIEW_STATUSES), name="ck_dictionary_senses_review_status"),
+        Index("ix_dictionary_senses_review_state", "review_status", "status"),
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -106,6 +110,7 @@ class DictionarySense(Base):
     review_status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="unreviewed")
     raw: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    row_version: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="1")
 
 
 class DictionaryEquivalent(Base):
