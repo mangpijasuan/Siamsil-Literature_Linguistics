@@ -1,5 +1,7 @@
 # Siamsil data rights register
 
+> **2026-12-03 owner authorization:** See [rights reconciliation](RIGHTS_RECONCILIATION_2026-12-03.md). Owner intent is recorded separately; effective rights below remain unchanged pending evidence review.
+
 Updated: 2026-11-19 (clearance paths)
 Phase: [ROADMAP.md](ROADMAP.md) Phase 0
 
