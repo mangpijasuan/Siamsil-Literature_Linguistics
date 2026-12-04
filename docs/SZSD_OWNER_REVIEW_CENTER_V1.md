@@ -372,3 +372,87 @@ Two findings were examined and not changed:
 
 - **A shorter, older file imports as a no-op** rather than an error. This matches the corpus-decision importer, and once PostgreSQL is the store (D2) the files are exports, so an older copy is harmless.
 - **The legacy export still holds deferred senses out of batches.** Deferred senses are meant to leave the main queue until the deferral is lifted, and the legacy command is retired for dictionary review after the D2 cutover.
+
+## 17. Siamsil Studio visual direction — owner-approved, design review pending
+
+The private workspace is named **Siamsil Studio**; SZSD Owner Review Center is its only v1 module. This amendment changes no approved data architecture or route contract. RC-1 is already proposed separately in stacked PR #145; no further implementation is authorized by this visual amendment.
+
+Reuse the exact existing BrandWordmark asset, Inter typography, appearance preference and semantic tokens from frontend/app/siamsil-design.css. Existing palette: midnight #051b3b, French navy #123a6b, gold #e5b522; light surface #ffffff, dark surface #0f1d33. Gold text uses the existing contrast-safe token. Do not replace global colors with concept colors, redraw the logo, or introduce a public Studio navigation link. Private shell excludes consumer navigation, search, analytics and third-party assets. Light/dark/system, flat surfaces, no decorative artwork.
+
+### Responsive design previews (synthetic, not runtime screenshots)
+
+Each cell below describes the same synthetic record (SYN-001, Sample headword, noun, Sample definition). No counts represent real data.
+
+| Viewport | Light preview | Dark preview |
+|---|---|---|
+| Desktop 1440×900 | White detail and queue, pale background, navy header; 240px filters, 320px queue, flexible detail | Navy header, dark surfaces, pale text; same three panes |
+| Tablet 768×1024 | White queue and detail, filters in modal drawer; history in drawer | Dark queue and detail, same drawers and focus order |
+| Mobile 390×844 | White single-pane queue → detail → edit/history; sticky safe-area actions | Dark single-pane flow, same action order and contrast-safe focus |
+
+```text
+DESKTOP
+[SIAMSIL STUDIO • Private]                 [Theme] [O01] [Sign out]
+[Filters / progress] [Review queue       ] [SYN-001 • Unreviewed       ]
+[Search            ] [Sample headword   ] [Source / rights: needs_review]
+[Status / POS      ] [Sample entry 002  ] [Original | Revised          ]
+[12 of 40 demo     ] [Previous / Next   ] [Edit | History              ]
+[                  ] [                  ] [Approve | Reject | Defer    ]
+
+TABLET
+[Studio • Private] [Theme] [O01]
+[Filters] [12 of 40 demo]
+[Queue             ] [SYN-001 / Sample headword]
+[Sample entry 001  ] [Original / Revised tabs  ]
+[Sample entry 002  ] [Edit | History           ]
+[Previous / Next   ] [Approve | Reject | Defer ]
+
+MOBILE
+[Studio • Private] [O01]
+[Back to queue] [History]
+[SYN-001 • Unreviewed]
+[Sample headword / noun]
+[Rights: needs_review]
+[Original / Revised tabs]
+[Sample definition]
+[Edit]
+[Approve] [Reject] [Defer]
+```
+
+### Reusable components and interaction contract
+
+PrivateStudioShell, ReviewQueue, ReviewFilters, ReviewProgress, SenseDetail, RightsNotice, RevisionDiff, DecisionDialog, HistoryDrawer and ConflictNotice are proposed component responsibilities, not new stores. Use existing typed API contracts and server-side private BFF; never use the public API client's SSR revalidation policy for owner requests. No persistent browser storage of text, search queries, drafts or tokens. Search uses private request handling without text in URL/logs; reconcile with section 5.4 before implementation. Clear in-memory drafts on logout/session expiry. All decisions require explicit confirmation; keyboard shortcuts open the same confirmation, never silently submit. Save revision then approve the new hash; stale 409 preserves unsaved edits in memory and offers reload/compare, never automatic overwrite. Published records read-only. No bulk approval, AI, rights editing or release actions.
+
+### Accessibility acceptance
+
+WCAG 2.2 AA target: normal text 4.5:1, large text and meaningful controls 3:1; 44px touch targets; keyboard-only review, visible focus, dialog focus trap/return, status text and icons, screen-reader announcements for results/conflicts, reduced motion, 200% zoom and 320 CSS px reflow without page-level horizontal scrolling. Test six viewport/theme combinations plus system theme, empty/loading/error/expired-session/conflict states. Use synthetic screenshots only; no claim of visual verification until browser tests run.
+
+### Read-only public UI source audit (main, 2026-12-04)
+
+Inspected frontend/app/page.tsx, layout.tsx, globals.css, siamsil-design.css, frontend/components/SidebarNav.tsx, BottomNav.tsx, frontend/app/zomidictionary/page.tsx, zomitranslate/page.tsx and frontend/lib/api.ts. Findings are source-based, not rendered measurements.
+
+- P0 private isolation: root layout currently wraps children in SidebarNav and BottomNav; design a private layout boundary and verify no public shell, indexing or shared cached responses for Studio. Public API helper revalidates server GETs for 60 seconds; do not reuse that policy for private data.
+- P1 navigation: sidebar already groups Language, Read, Learn, community and company links; bottom navigation uses a separate More route list and hides on home. Consolidate route metadata where practical and test active states, drawer keyboard behavior and mobile discoverability. Preserve current routes and icons.
+- P1 design consistency: final design stylesheet already maps legacy tokens and uses a global focus ring. Audit remaining overrides and actual contrast rather than replacing the system; verify focus on navy and dark surfaces.
+- P1 dictionary resilience: dictionary page uses Promise.all for letters and results, so one failure discards both. Consider independent error handling and retry without changing API contracts.
+- P1 translation: page already keys results by query and direction; preserve this and the retrieval-only/source labels. Test loading, no results, errors and mobile input; no fabricated generation capability.
+- P2 landing: existing home uses settled API calls and hides zero stats; preserve this behavior and honest product claims. Refine spacing and hierarchy only after rendered comparison.
+- Follow-up audit: Bible, library, learning, chat, workspace, services, products and static Church Hub require separate rendered review; no claim of full application coverage.
+
+Independent reviewer must assess these design additions, reconcile the stacked RC-1 branch without discarding its section 16, and approve before UI implementation. No deployment or restricted data access.
+
+## 18. Cross-PR design review and required clarifications (2026-12-04)
+
+Review scope: design amendment 0d0eba868 and RC-1 documentation at 76b54a38. This is a self-review of the visual amendment by its author, not independent approval of that amendment or a full RC-1 code review. Section 16 remains the RC-1 implementation record, not evidence of merged code. No runtime changes.
+
+**Disposition: conditional design acceptance; resolve the following before the affected milestones.**
+
+- RC-2/RC-4 (high): move public SidebarNav and BottomNav into a public route-group layout, retaining URLs and shared root appearance/fonts; private route-group layout must not inherit the public shell. Backend owner authorization remains mandatory; layout and robots are not security boundaries. Verify direct navigation, prefetch, disabled flag, unauthorized HTML/RSC/API responses and logout/back navigation. No owner data in static output, shared cache, service worker or CDN. Use dedicated server-only BFF transport with no-store for all owner reads and errors; never use public revalidate:60 helper. Disable private prefetch where needed; clear client state on expiry/logout.
+- RC-2 (high): section 5.4 GET q conflicts with section 17 no text in URLs. Proposed resolution: POST /senses/search for text-bearing search, body-only, read-only semantics, bounded input, same owner/session/origin protections, no-store, no body logging; GET /senses for non-text filters and opaque cursors. Update OpenAPI and tests before implementing; no contract change is implemented here.
+- RC-2/RC-4 (high): reconcile encrypted cookie wording with D6 server-side session: prefer opaque session identifier, server-side token storage and revocation, issuer+subject binding, OIDC state/nonce/PKCE and callback-compatible transient cookie; Strict session cookie after login. Provider still unchosen. No tokens in browser JS or URLs.
+- RC-3 (high): D10 remains open. Recommend refuse headword collisions with a generic conflict and no automatic merge; owner decision required. Entry changes affecting sense hashes must invalidate dependent approvals atomically. Keep RC-1 reject mapping and separate save revision then explicit approve; remove combined save-and-approve ambiguity in section 8.3. Define idempotency scope and replay behavior; never auto-advance on failed write. No approval shortcut bypasses confirmation.
+- RC-4/RC-5 (medium): three panes only when space permits (proposed >=1200 CSS px), two panes 768–1199, one pane below 768; at 320px/zoom use one pane regardless of device. Preserve queue/filter position in memory, restore focus after drawer or detail navigation, provide explicit mobile sign-out/theme access. Sticky actions must not obscure focused content. Single-character shortcuts off by default or user-disable/remap (WCAG 2.1.4), no shortcuts in editable controls; semantic labels and live announcements. Verify actual contrast, including focus against navy, and touch targets. Use existing BrandWordmark, not a recreated text logo.
+- RC-7 (high): internal owner review is distinct from public display, not blanket authorization to host restricted material. Explicit source-specific internal handling permission and governance gates before real-data access. Keep release paused. No AI, publishing, bulk approval, rights editing or new modules.
+
+Public UI audit remains source-only and separate from Studio implementation. No public UI refactor authorized by this review. Six viewport/theme screenshots and accessibility evidence are required in RC-5/6, not claimed here.
+
+Reconciliation: preserve section 16 verbatim on the stacked branch; synchronize section 17 and this review. Branch ancestry must still be reconciled by the maintainer (merge/rebase design base into RC-1 without losing section 16); do not force-push or merge either PR as part of this review. Independent non-author review remains required.
