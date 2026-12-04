@@ -20,6 +20,7 @@ Siamsil already has the machine-learning plumbing (export, fine-tune, evaluate, 
 | 7 | [07-gated-amendment-v1-1.md](07-gated-amendment-v1-1.md) | **v1.1 amendment (draft):** architecture and cost-optimisation requirements, knowledge classes, gates, deferred and blocked items |
 | 8 | [08-capability-readiness-matrix.md](08-capability-readiness-matrix.md) | Repository-backed capability and readiness matrix (seven states) |
 | 9 | [09-provider-and-model-verification.md](09-provider-and-model-verification.md) | Per-provider and per-model licensing, privacy and data-processing verification requirements (all unverified) |
+| 10 | [10-speech-real-time-translation-v1-2.md](10-speech-real-time-translation-v1-2.md) | Proposed gated speech and real-time translation extension; no runtime authorization |
 | – | [data-readiness.json](data-readiness.json) | **Historical snapshot (2026-11-24).** Machine-generated numbers (aggregate only) from `ml_pipeline/scripts/data_readiness_report.py` |
 
 ## Rules this plan keeps (from CLAUDE.md, the rights policy and the directive)

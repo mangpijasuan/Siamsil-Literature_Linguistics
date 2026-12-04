@@ -80,6 +80,8 @@ Do not hallucinate dictionary definitions when authoritative data exists. Distin
 
 Do not hard-code one AI provider. Do not train a massive model from scratch before establishing a baseline.
 
+Speech and real-time translation extend Release 4 Intelligence under the gated [speech extension v1.2](intelligence/10-speech-real-time-translation-v1-2.md). Phase 0 speech data preparation and Phase 4 live-text evaluation retain their existing gates. No runtime work or commercial use is authorized by this reference.
+
 # 17–22. LEARNING, CHAT, COMMUNITY, IDENTITY
 
 Do not automatically publish unreviewed corpus content as lessons.

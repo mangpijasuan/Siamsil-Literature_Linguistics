@@ -127,7 +127,7 @@ The paying market for a Zomi API is small; community trust is worth more than ea
 
 ## Phase 6 — Speech, OCR, and intelligence
 
-- **Speech** — depends on audio collected since Phase 0 under explicit consent.
+- **Speech** — depends on audio collected since Phase 0 under explicit consent. The proposed [speech and real-time translation extension v1.2](intelligence/10-speech-real-time-translation-v1-2.md) specifies gated live captions, two-way conversations, ASR, TTS, simultaneous interpretation and audio cost controls. Phase 4 live-text evaluation and Phase 0 Speech Data Lab preparation are prerequisites, not new phases.
 - **OCR** — consider moving earlier: digitizing hymnals and printed Zomi material yields new human-authored text for Phase 1.
 - **Document translation, multimodal, Siamsil Chat, Siamsil Intelligence** — only after text translation passes Phase 2 gates; generated Zomi stays labeled.
 
