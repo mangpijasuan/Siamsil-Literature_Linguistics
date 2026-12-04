@@ -2,10 +2,22 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 import unicodedata
 from collections import Counter
 from pathlib import Path
+
+# Tab and line breaks are ordinary inside a quoted dictionary cell; every other control character is not.
+ALLOWED_CONTROLS = {"\t", "\n", "\r"}
+
+
+def has_invalid_character(value):
+    return any(
+        (unicodedata.category(c) in {"Cc", "Cs"} and c not in ALLOWED_CONTROLS) or c == "\ufffd"
+        for c in value
+    )
+
 
 def normalized(value):
     return " ".join(unicodedata.normalize("NFC", value).split()).casefold()
@@ -19,7 +31,6 @@ def audit(path, headword, meaning, entry_id=None):
     with path.open("rb") as raw:
         digest = hashlib.file_digest(raw, "sha256").hexdigest()
         raw.seek(0)
-        import io
         with io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream, strict=True)
             headers = reader.fieldnames or []
@@ -30,18 +41,8 @@ def audit(path, headword, meaning, entry_id=None):
                 if None in row or any(v is None for v in row.values()):
                     counts["malformed_rows"] += 1
                     continue
-                word, gloss = row[headword], row[meaning]
-                w, g = normalized(word), normalized(gloss)
-                if not w or not g:
-                    counts["missing_required"] += 1
-                    continue
-                if any(unicodedata.category(c) in {"Cc", "Cs"} or c == "\ufffd" for v in row.values() for c in v):
-                    counts["invalid_characters"] += 1
-                    continue
-                words.add(w)
-                if (w, g) in pairs:
-                    counts["duplicate_headword_meaning"] += 1
-                pairs.add((w, g))
+                # Identifiers are checked for every well-formed row, even one that is rejected below,
+                # so a duplicate id cannot hide behind a row with a missing value.
                 if entry_id:
                     key = row[entry_id].strip()
                     if not key:
@@ -49,6 +50,18 @@ def audit(path, headword, meaning, entry_id=None):
                     elif key in ids:
                         counts["duplicate_id"] += 1
                     ids.add(key)
+                word, gloss = row[headword], row[meaning]
+                w, g = normalized(word), normalized(gloss)
+                if not w or not g:
+                    counts["missing_required"] += 1
+                    continue
+                if any(has_invalid_character(v) for v in row.values()):
+                    counts["invalid_characters"] += 1
+                    continue
+                words.add(w)
+                if (w, g) in pairs:
+                    counts["duplicate_headword_meaning"] += 1
+                pairs.add((w, g))
     with path.open("rb") as raw:
         if hashlib.file_digest(raw, "sha256").hexdigest() != digest:
             raise ValueError("input changed during audit")
