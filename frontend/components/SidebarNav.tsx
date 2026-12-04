@@ -52,7 +52,7 @@ const NAV_GROUPS: Array<{ title: string; tabs: NavTab[] }> = [
     title: "Learn",
     tabs: [
       { href: "/learning", Icon: IconAcademic, glyph: "learn", label: "Learn", short: "Learn", hint: "Grammar & phrases" },
-      { href: "/chat", Icon: IconAI, glyph: "ai", label: "Siamsil AI", short: "AI", hint: "Retrieval assistant" },
+      { href: "/chat", Icon: IconAI, glyph: "ai", label: "Siamsil Intelligence", short: "SI", hint: "Retrieval assistant" },
     ],
   },
 ];
