@@ -67,6 +67,8 @@ class DictionaryEntry(Base):
         CheckConstraint(_in("entry_type", ENTRY_TYPES), name="ck_dictionary_entries_type"),
         CheckConstraint(_in("status", ENTRY_STATUSES), name="ck_dictionary_entries_status"),
         CheckConstraint("(status = 'merged') = (merged_into IS NOT NULL)", name="ck_dictionary_entries_merged"),
+        # Substring search for the Owner Review Center (needs the pg_trgm extension, migration 20261205_0008).
+        Index("ix_dictionary_entries_headword_trgm", "headword", postgresql_using="gin", postgresql_ops={"headword": "gin_trgm_ops"}),
     )
 
     # Numbered by DictionaryRepository under its import lock, not by a sequence, so a
@@ -95,6 +97,8 @@ class DictionarySense(Base):
         CheckConstraint(_in("status", SENSE_STATUSES), name="ck_dictionary_senses_status"),
         CheckConstraint(_in("review_status", REVIEW_STATUSES), name="ck_dictionary_senses_review_status"),
         Index("ix_dictionary_senses_review_state", "review_status", "status"),
+        Index("ix_dictionary_senses_definition_trgm", "definition_en", postgresql_using="gin", postgresql_ops={"definition_en": "gin_trgm_ops"}),
+        Index("ix_dictionary_senses_explanation_trgm", "explanation_ctd", postgresql_using="gin", postgresql_ops={"explanation_ctd": "gin_trgm_ops"}),
     )
 
     id: Mapped[str] = mapped_column(String(16), primary_key=True)
@@ -121,6 +125,7 @@ class DictionaryEquivalent(Base):
         UniqueConstraint("sense_id", "language", "position", name="uq_dictionary_equivalents_position"),
         CheckConstraint("language IN ('ctd', 'my')", name="ck_dictionary_equivalents_language"),
         CheckConstraint("kind IN ('equivalent', 'gloss')", name="ck_dictionary_equivalents_kind"),
+        Index("ix_dictionary_equivalents_text_trgm", "text", postgresql_using="gin", postgresql_ops={"text": "gin_trgm_ops"}),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)

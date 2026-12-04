@@ -213,26 +213,50 @@ class DictionaryReviewRepository:
         return self._snapshot_of(sense)
 
     def _snapshot_of(self, sense: DictionarySense) -> dict[str, Any]:
-        entry = self.session.get(DictionaryEntry, sense.entry_id)
-        equivalents = self.session.execute(
-            select(DictionaryEquivalent.language, DictionaryEquivalent.kind, DictionaryEquivalent.position,
-                   DictionaryEquivalent.text)
-            .where(DictionaryEquivalent.sense_id == sense.id)
-            .order_by(DictionaryEquivalent.language, DictionaryEquivalent.position)
+        return self.snapshots([sense.id])[sense.id]
+
+    def snapshots(self, sense_ids: list[str]) -> dict[str, dict[str, Any]]:
+        """The reviewed content of several senses, in three queries however many there are.
+
+        The one place a snapshot is built, so the hash of a listed row equals the hash a decision is written
+        against. Ids that do not exist are left out."""
+        if not sense_ids:
+            return {}
+        rows = self.session.execute(
+            select(DictionarySense, DictionaryEntry)
+            .join(DictionaryEntry, DictionaryEntry.id == DictionarySense.entry_id)
+            .where(DictionarySense.id.in_(sense_ids))
         ).all()
-        examples = self.session.execute(
-            select(DictionaryExample.kind, DictionaryExample.position, DictionaryExample.english, DictionaryExample.ctd)
-            .where(DictionaryExample.sense_id == sense.id)
-            .order_by(DictionaryExample.kind, DictionaryExample.position)
-        ).all()
+        equivalents: dict[str, list[dict[str, Any]]] = {}
+        for sense_id, language, kind, position, text in self.session.execute(
+            select(DictionaryEquivalent.sense_id, DictionaryEquivalent.language, DictionaryEquivalent.kind,
+                   DictionaryEquivalent.position, DictionaryEquivalent.text)
+            .where(DictionaryEquivalent.sense_id.in_(sense_ids))
+            .order_by(DictionaryEquivalent.sense_id, DictionaryEquivalent.language, DictionaryEquivalent.position)
+        ):
+            equivalents.setdefault(sense_id, []).append(
+                {"language": language, "kind": kind, "position": position, "text": text})
+        examples: dict[str, list[dict[str, Any]]] = {}
+        for sense_id, kind, position, english, ctd in self.session.execute(
+            select(DictionaryExample.sense_id, DictionaryExample.kind, DictionaryExample.position,
+                   DictionaryExample.english, DictionaryExample.ctd)
+            .where(DictionaryExample.sense_id.in_(sense_ids))
+            .order_by(DictionaryExample.sense_id, DictionaryExample.kind, DictionaryExample.position)
+        ):
+            examples.setdefault(sense_id, []).append(
+                {"kind": kind, "position": position, "english": english, "ctd": ctd})
         return {
-            "entry": {"headword": entry.headword, "part_of_speech": entry.part_of_speech, "entry_type": entry.entry_type},
-            "sense": {
-                "definition_en": sense.definition_en, "explanation_ctd": sense.explanation_ctd,
-                "usage_tier": sense.usage_tier, "domain": sense.domain, "sense_number": sense.sense_number,
-            },
-            "equivalents": [{"language": l, "kind": k, "position": p, "text": t} for l, k, p, t in equivalents],
-            "examples": [{"kind": k, "position": p, "english": e, "ctd": c} for k, p, e, c in examples],
+            sense.id: {
+                "entry": {"headword": entry.headword, "part_of_speech": entry.part_of_speech,
+                          "entry_type": entry.entry_type},
+                "sense": {
+                    "definition_en": sense.definition_en, "explanation_ctd": sense.explanation_ctd,
+                    "usage_tier": sense.usage_tier, "domain": sense.domain, "sense_number": sense.sense_number,
+                },
+                "equivalents": equivalents.get(sense.id, []),
+                "examples": examples.get(sense.id, []),
+            }
+            for sense, entry in rows
         }
 
     def state(self, sense_id: str) -> SenseState:
