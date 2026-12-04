@@ -388,8 +388,10 @@ class RegisterTests(unittest.TestCase):
         self.assertEqual(rp.validate_rights(self.sources), [])
 
     def test_the_real_corpus_is_still_excluded_for_every_use(self) -> None:
+        # 2026-12-04: display/retrieval/local_embeddings cleared under owner_sole_release;
+        # high-risk uses stay strictly denied across combined corpus and both components.
         for name in ("parallel_corpus", "parallel_corpus_english_tatoeba", "parallel_corpus_zomi_gemini"):
-            for use in rp.USE_RISK:
+            for use in ("train", "redistribute", "commercial_inference", "external_llm"):
                 self.assertFalse(rp.authorize(self.sources, name, use).allowed, f"{name} {use}")
 
     def test_existing_cleared_legacy_uses_are_unchanged(self) -> None:
@@ -414,8 +416,8 @@ class RegisterTests(unittest.TestCase):
         new = {("essential_3000", "train"), ("bible_web", "retrieval"), ("bible_web", "local_embeddings"),
                ("bible_web", "external_llm")}
         self.assertTrue(new <= allowed)
-        # 18 legacy clearances + 4 from 2026-11-19 + 16 SZSD 75K v4 clearances from 2026-12-04
-        self.assertEqual(len(allowed), 38)
+        # 18 legacy clearances + 4 from 2026-11-19 + 16 SZSD 75K v4 + 9 parallel_corpus live-app clearances (2026-12-04)
+        self.assertEqual(len(allowed), 47)
         self.assertEqual(rp.authorize(self.sources, "essential_3000", "train").path, "owner_original")
         self.assertNotIn("verified_by", self.sources["essential_3000"]["uses"]["train"])
         self.assertEqual(rp.authorize(self.sources, "bible_web", "retrieval").path, "open_license")

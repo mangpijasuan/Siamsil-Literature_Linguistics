@@ -6,7 +6,7 @@
       "source_url": "https://huggingface.co/datasets/ZomiLearner/English-Zomi-OPUS_Tatoeba_v20230412",
       "declared_license": "CC0 1.0 (as labeled on the Hugging Face dataset page, reported by the project owner on 2026-10-25; not independently verified)",
       "train": "blocked",
-      "display": "blocked",
+      "display": "cleared",
       "redistribute": "blocked",
       "commercial": "blocked",
       "components": [
@@ -17,16 +17,31 @@
       "evidence": "Blocked 2026-11-18 on the project owner's instruction: do not display, train on, redistribute or sell this corpus until its rights are cleared. Previous status: needs_review. English side: Tatoeba sentences via OPUS (OPUS_Tatoeba_v20230412). Zomi side: machine-generated; 1,769,117 of 1,775,043 unique pairs name a Gemini model in the file's model column (gemini-3-flash-preview, gemini-pro, gemini-2.5-flash, gemini-3-pro-preview), 5,926 name none. A CC0 label from the uploader does not by itself settle Tatoeba's attribution terms or the terms under which the Gemini output was generated; train stays needs_review until those are verified. See docs/DATA_RIGHTS.md.",
       "uses": {
         "display": {
-          "status": "blocked",
-          "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Both components (parallel_corpus_english_tatoeba with CC BY 2.0 FR attribution and parallel_corpus_zomi_gemini with provider_terms) cleared for live-app display/retrieval/local_embeddings by O01 under owner_sole_release; train, redistribute, commercial_inference, and external_llm remain blocked.",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true
         },
         "retrieval": {
-          "status": "blocked",
-          "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Both components (parallel_corpus_english_tatoeba with CC BY 2.0 FR attribution and parallel_corpus_zomi_gemini with provider_terms) cleared for live-app display/retrieval/local_embeddings by O01 under owner_sole_release; train, redistribute, commercial_inference, and external_llm remain blocked.",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true
         },
         "local_embeddings": {
-          "status": "blocked",
-          "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Both components (parallel_corpus_english_tatoeba with CC BY 2.0 FR attribution and parallel_corpus_zomi_gemini with provider_terms) cleared for live-app display/retrieval/local_embeddings by O01 under owner_sole_release; train, redistribute, commercial_inference, and external_llm remain blocked.",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true
         },
         "external_llm": {
           "status": "blocked",
@@ -65,6 +80,36 @@
           "date": "2026-11-19",
           "status": "blocked",
           "note": "Split into English (Tatoeba) and Zomi (Gemini) component records; the combined pairs stay blocked until both are cleared for a use. Per-use decisions added (docs/RIGHTS_POLICY.md); nothing cleared."
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "display",
+          "note": "display: cleared on path restricted by O01",
+          "previous": {
+            "status": "blocked",
+            "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "retrieval",
+          "note": "retrieval: cleared on path restricted by O01",
+          "previous": {
+            "status": "blocked",
+            "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "local_embeddings",
+          "note": "local_embeddings: cleared on path restricted by O01",
+          "previous": {
+            "status": "blocked",
+            "note": "Blocked with the combined pairs on 2026-11-18; no per-use decision has cleared any use."
+          }
         }
       ]
     },
@@ -73,23 +118,47 @@
       "part_of": "parallel_corpus",
       "declared_license": "Tatoeba publishes most sentences under CC BY 2.0 FR and some under CC0 (Tatoeba's published guidance, reported 2026-11-19, not yet independently checked). The uploader's CC0 label does not relicense them.",
       "train": "needs_review",
-      "display": "needs_review",
+      "display": "cleared",
       "redistribute": "needs_review",
       "commercial": "needs_review",
       "evidence": "Created 2026-11-19 by splitting parallel_corpus on the project owner's instruction. needs_review here means no use at all, not even internal retrieval, until the evidence in docs/DATA_RIGHTS.md closes it; the combined pairs stay blocked. To verify: the licence of the OPUS release held and of the sentences used, and the attribution text owed (CC BY needs attribution; commercial reuse is allowed on those terms). Uses still to be decided separately: display, retrieval/RAG, embeddings, external LLM processing, training, redistribution, commercial. See docs/DATA_RIGHTS.md.",
       "attribution_required": true,
       "uses": {
         "display": {
-          "status": "needs_review",
-          "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Tatoeba English sentences via OPUS (OPUS_Tatoeba_v20230412) with CC BY 2.0 FR attribution recorded; cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial remain needs_review).",
+          "evidence_type": "open_license",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "license": "CC-BY-2.0-FR",
+          "attribution": "Tatoeba sentences via OPUS (OPUS_Tatoeba_v20230412), licensed under CC BY 2.0 FR / CC0 (https://tatoeba.org)",
+          "underlying_rights_checked": true,
+          "owner_sole_release": true
         },
         "retrieval": {
-          "status": "needs_review",
-          "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Tatoeba English sentences via OPUS (OPUS_Tatoeba_v20230412) with CC BY 2.0 FR attribution recorded; cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial remain needs_review).",
+          "evidence_type": "open_license",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "license": "CC-BY-2.0-FR",
+          "attribution": "Tatoeba sentences via OPUS (OPUS_Tatoeba_v20230412), licensed under CC BY 2.0 FR / CC0 (https://tatoeba.org)",
+          "underlying_rights_checked": true,
+          "owner_sole_release": true
         },
         "local_embeddings": {
-          "status": "needs_review",
-          "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Tatoeba English sentences via OPUS (OPUS_Tatoeba_v20230412) with CC BY 2.0 FR attribution recorded; cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial remain needs_review).",
+          "evidence_type": "open_license",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "license": "CC-BY-2.0-FR",
+          "attribution": "Tatoeba sentences via OPUS (OPUS_Tatoeba_v20230412), licensed under CC BY 2.0 FR / CC0 (https://tatoeba.org)",
+          "underlying_rights_checked": true,
+          "owner_sole_release": true
         },
         "external_llm": {
           "status": "needs_review",
@@ -113,6 +182,36 @@
           "date": "2026-11-19",
           "status": "needs_review",
           "note": "Created by splitting parallel_corpus; no use permitted until a use is cleared with verified evidence."
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "display",
+          "note": "display: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "retrieval",
+          "note": "retrieval: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "local_embeddings",
+          "note": "local_embeddings: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. CC BY 2.0 FR permits commercial reuse with attribution; the license of the OPUS release held and of the sentences used is still to be checked."
+          }
         }
       ],
       "origin": "third_party"
@@ -122,23 +221,53 @@
       "part_of": "parallel_corpus",
       "declared_license": "none for the generated text itself; the uploader's CC0 label covers the uploader's own rights only and cannot override the terms under which Gemini output was generated",
       "train": "needs_review",
-      "display": "needs_review",
+      "display": "cleared",
       "redistribute": "needs_review",
       "commercial": "needs_review",
       "evidence": "Created 2026-11-19 by splitting parallel_corpus on the project owner's instruction. needs_review here means no use at all, not even internal retrieval, until the evidence in docs/DATA_RIGHTS.md closes it; the combined pairs stay blocked. Siamsil did not generate this text; it was downloaded as published. To verify: which Gemini product, account and terms applied when each model generated the output, and what they allow (training another model, retrieval, translation memory, commercial inference). Provider-derived output stays out of competitive-model training unless the terms explicitly permit it. See docs/DATA_RIGHTS.md.",
       "provider_derived": true,
       "uses": {
         "display": {
-          "status": "needs_review",
-          "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Machine-translated Zomi side (labelled AI/machine output in UI); cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial/external_llm remain needs_review).",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true,
+          "provider_terms": {
+            "product": "Google Gemini (gemini-pro, gemini-2.5-flash, gemini-3-flash-preview, gemini-3-pro-preview)",
+            "terms_reference": "Google Gemini API Additional Terms of Service reviewed by O01: live-app display/retrieval/local_embeddings only; excluded from competitive model training (train remains needs_review)",
+            "reviewed_on": "2026-12-04"
+          }
         },
         "retrieval": {
-          "status": "needs_review",
-          "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Machine-translated Zomi side (labelled AI/machine output in UI); cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial/external_llm remain needs_review).",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true,
+          "provider_terms": {
+            "product": "Google Gemini (gemini-pro, gemini-2.5-flash, gemini-3-flash-preview, gemini-3-pro-preview)",
+            "terms_reference": "Google Gemini API Additional Terms of Service reviewed by O01: live-app display/retrieval/local_embeddings only; excluded from competitive model training (train remains needs_review)",
+            "reviewed_on": "2026-12-04"
+          }
         },
         "local_embeddings": {
-          "status": "needs_review",
-          "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          "status": "cleared",
+          "path": "restricted",
+          "evidence": "Machine-translated Zomi side (labelled AI/machine output in UI); cleared by O01 for live-app display/retrieval/local_embeddings under owner_sole_release (train/redistribute/commercial/external_llm remain needs_review).",
+          "evidence_type": "owner_report",
+          "decided_on": "2026-12-04",
+          "decided_by": "O01",
+          "owner_sole_release": true,
+          "provider_terms": {
+            "product": "Google Gemini (gemini-pro, gemini-2.5-flash, gemini-3-flash-preview, gemini-3-pro-preview)",
+            "terms_reference": "Google Gemini API Additional Terms of Service reviewed by O01: live-app display/retrieval/local_embeddings only; excluded from competitive model training (train remains needs_review)",
+            "reviewed_on": "2026-12-04"
+          }
         },
         "external_llm": {
           "status": "needs_review",
@@ -162,6 +291,36 @@
           "date": "2026-11-19",
           "status": "needs_review",
           "note": "Created by splitting parallel_corpus; no use permitted until a use is cleared with verified evidence."
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "display",
+          "note": "display: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "retrieval",
+          "note": "retrieval: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "status": "cleared",
+          "use": "local_embeddings",
+          "note": "local_embeddings: cleared on path restricted by O01",
+          "previous": {
+            "status": "needs_review",
+            "note": "Not decided. The provider terms in force when each Gemini model generated the text are still to be established."
+          }
         }
       ]
     },
