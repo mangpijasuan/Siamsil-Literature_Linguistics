@@ -49,6 +49,22 @@ An environment that already runs a bundle has no manifest. Before restarting it 
 
 It is not a signature: the manifest is protected by its pinned SHA-256, as the bundle is, so someone who can change both the bucket objects and the deployment settings can still change both. `approval` is a person's recorded decision; the verifier checks it is present and well formed, not that it is true. It grants no licence and does not review any language. The protected data-release workflow stays paused.
 
+### Withheld parallel corpus (production bundles)
+
+`package_data.py` removes `parallel_sentences` and `parallel_fts` from the copy it packages, unless `--include-parallel-corpus` is given. Reason: the corpus's sources are machine-translated (OPUS/Tatoeba and Gemini) and still `needs_review` for display and commercial use in `data/rights.json`. Without this step a production bundle stored those 1.78 million sentences, even though the API hides them by default.
+
+A bundle built this way must declare it, with no removal record:
+
+```bash
+python backend/scripts/release_manifest.py dist/siamsil-data.tar.gz --output dist/release.json --production \
+  --data-repo ../siamsil-data --no-exports --withhold-parallel-corpus \
+  --approved-by "<name>" --approved-at 2026-11-30T09:00:00
+```
+
+The verifier then checks that the database holds neither table (`release_contract.check_derivation`), and the API returns no corpus pairs and reports `parallel_sentences: 0`. A manifest that says withheld while the tables are present is refused.
+
+Not covered by this step: other `needs_review` sources in the bundle, such as the translation master dictionary (`dictionary_entries`). Those need their own owner decision. The `dataset_versions` row still lists the source files the database was built from.
+
 ## Required GitHub setup (one-time, performed by repo owner)
 
 1. In GitHub Environments, create `siamsil-data-release` and configure required reviewers for production uploads. Environment protection availability varies with the GitHub plan and repository visibility.
