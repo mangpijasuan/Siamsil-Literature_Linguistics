@@ -6,6 +6,9 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+KEY = r"^[A-Za-z0-9_-]{8,64}$"
+HASH = r"^[0-9a-f]{64}$"
+
 ApprovalCurrency = Literal["none", "current", "stale", "unrecorded"]
 
 
@@ -84,3 +87,33 @@ class HistoryItem(BaseModel):
 class SenseHistory(BaseModel):
     sense_id: str
     items: list[HistoryItem]
+
+
+class DecisionRequest(Forbid):
+    action: Literal["approve", "reject", "defer"]
+    expected_row_version: int = Field(ge=1)
+    expected_content_hash: str = Field(pattern=HASH)
+    reason: Optional[str] = Field(default=None, max_length=4000)
+    idempotency_key: str = Field(pattern=KEY)
+
+
+class SenseEditRequest(Forbid):
+    changes: dict[str, Any] = Field(min_length=1, max_length=8)
+    expected_row_version: int = Field(ge=1)
+    expected_content_hash: str = Field(pattern=HASH)
+    reason: Optional[str] = Field(default=None, max_length=4000)
+    idempotency_key: str = Field(pattern=KEY)
+
+
+class EntryEditRequest(Forbid):
+    changes: dict[str, Any] = Field(min_length=1, max_length=4)
+    expected_row_version: int = Field(ge=1)
+    reason: Optional[str] = Field(default=None, max_length=4000)
+    idempotency_key: str = Field(pattern=KEY)
+
+
+class WriteResult(BaseModel):
+    replayed: bool
+    outcome: dict[str, Any]
+    sense: Optional[SenseDetail] = None
+    entry: Optional[EntryDetail] = None

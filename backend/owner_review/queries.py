@@ -4,14 +4,13 @@ Every list is keyset-paged on the sense id. Text search is body-only and escaped
 
 from __future__ import annotations
 
-import hashlib
 import unicodedata
 from typing import Any, Optional
 
 from sqlalchemy import func, select, union
 from sqlalchemy.orm import Session
 
-from dictionary.review_repository import DictionaryReviewRepository, content_hash, zomi_text
+from dictionary.review_repository import DictionaryReviewRepository, approval_currency, content_hash, shown_digest, zomi_text  # noqa: F401
 from models import AuditEvent, DictionaryEntry, DictionaryEquivalent, DictionarySense, DictionarySource
 from models.dictionary_review import DictionaryReviewRecord
 
@@ -59,27 +58,6 @@ def _matching_ids(filters: dict[str, str], query: Optional[str], after: Optional
     ]
     limited = [branch.order_by(DictionarySense.id).limit(count).subquery().select() for branch in branches]
     return select(union(*limited).subquery().c.id).order_by("id").limit(count)
-
-
-def shown_digest(zomi: str) -> str:
-    return hashlib.sha1(" ".join(zomi.split()).encode("utf-8")).hexdigest()
-
-
-def approval_currency(snapshot: dict[str, Any], records: list[DictionaryReviewRecord]) -> str:
-    """none | current | stale | unrecorded: does the latest approval still rest on the text as stored now?
-
-    A web approval is current when the content hash it was written against equals the current hash. An imported
-    approval (no hash) is judged by the digest of the Zomi its paired review showed, as dictionary_review does."""
-    approvals = [r for r in records if r.kind == "approval"]
-    if not approvals or approvals[-1].record.get("decision") != "approve":
-        return "none"
-    latest = approvals[-1]
-    if latest.content_hash:
-        return "current" if latest.content_hash == content_hash(snapshot) else "stale"
-    reviews = [r for r in records if r.kind == "review" and r.position < latest.position]
-    if not reviews or not reviews[-1].record.get("shown"):
-        return "unrecorded"
-    return "current" if reviews[-1].record["shown"] == shown_digest(zomi_text(snapshot)) else "stale"
 
 
 class OwnerQueries:

@@ -1,6 +1,6 @@
 # SZSD Owner Review Center v1.0: architecture and design
 
-Status: **DESIGN APPROVED by the owner (D1–D9, 2026-12-04; section 19, D10–D12 approved). RC-1 (the data layer) and RC-2 (owner role and read-only API) are implemented; RC-3 onward is not.** See section 16 for what exists. No UI, deployment or real-data access exists.
+Status: **DESIGN APPROVED by the owner (D1–D9, 2026-12-04; section 19, D10–D12 approved). RC-1 (the data layer), RC-2 (owner role and read-only API) and RC-3 (owner writes) are implemented; RC-4 onward is not.** See section 16 for what exists. No UI, deployment or real-data access exists.
 
 Tags used throughout: **[Existing]** is verified in the repository at `a6435bf`. **[Proposed]** is new and needs approval. **[Decision]** is an open question for the owner.
 
@@ -594,3 +594,23 @@ Findings while building it:
 4. Timings: see the benchmark results recorded in the pull request description (synthetic data; no target assumed).
 
 Not done (later milestones): writes and the state machine (RC-3), the session/BFF and all frontend work (RC-4), real data (RC-7). The in-process rate limit and the single-instance assumption are D11.
+
+### 19.9 RC-3 record: owner writes and the state machine (built, development only)
+
+Branch `feat/rc3-owner-write-api`, stacked on RC-2. Writes are owner-only, behind the same router dependency, no query parameters, bodies capped at 256 KB, and strict (`extra=forbid`) with no bulk form.
+
+- **Endpoints:** `POST /senses/{id}/decision` (`approve`, `reject`, `defer`), `POST /senses/{id}/edit`, `POST /entries/{id}/edit`. Every request carries `expected_row_version`, and sense requests also `expected_content_hash`, plus a client-generated `idempotency_key`. There is no publish action, and nothing the API accepts can set `published`.
+- **State machine** (`dictionary/decision_machine.py`, pure): approve from unreviewed, in review or deferred, or again when the earlier approval is stale; reject from any non-published, non-rejected state (reason required); defer only from unreviewed or in review (reason required). Rejected senses return to review by editing. Published senses are read-only everywhere.
+- **Contract records:** an approval or rejection is the owner's `review` then `approval`; a deferral is one `deferral`; all are written together with the state change and one row-version bump, or not at all. Tests run the produced records through `dictionary_reviews.validate` and `decide()` and get `HUMAN_APPROVED` (owner_sole), `REJECTED` and the deferral set.
+- **Conflicts:** a stale version or content hash is a 409 with the current version, hash and status (no text); nothing is written. A busy lock is a 503 with `Retry-After`. Two simultaneous decisions on one version: exactly one is recorded (tested against PostgreSQL with real commits).
+- **Idempotency** (`owner_actions`, migration 0009): a repeated key with the same request returns the first outcome (`replayed: true`) and writes nothing; the same key with a different request is a 422; a refused write does not use up its key; two concurrent requests with one key write once. Deviation from section 19.5: one append-only table instead of a column on each history table, because one action writes several records. It stores a payload hash and identifiers/versions/hashes, never text.
+- **Edits:** owner text is now stored in Unicode NFC (the section 19.6 recommendation), so visually identical input has one content hash. Editing a sense writes a revision and, when the Zomi changes, the contract `revision` record.
+- **Entry edits (D10):** headword, part of speech and type only. A result that matches another entry's headword and part of speech (case, spacing and Unicode-normalised) is refused with 409 `headword_collision` naming that entry id; nothing is merged or deleted, and there is no merge or delete route. The entry's senses keep their states but their content hash covers the entry fields, so their approvals show as stale.
+
+Findings and open questions:
+1. **No "reopen" or "lift" record exists in the review contract**, so a rejected or deferred sense leaves that state only by editing it or (for a deferral) deciding it. Adding an audit-only reopen would let the database and the exported decision files disagree, so it was not built. If you want an explicit reopen, it needs a new contract record kind (owner decision **D13**).
+2. After an edit the database says in review while the decisions file still reads its earlier decision until a new one is recorded; this is the same working-state/history split as RC-1, and the approval-currency read model is what keeps it honest in the UI.
+3. Authentication is a bearer token, so there is no cookie CSRF surface yet; the RC-4 session design must add origin and CSRF protection before any cookie is used.
+4. Idempotency outcomes are kept as long as the table (no expiry). Retention is a later operations decision.
+
+Not done: frontend, session/BFF (RC-4), diff view and keyboard flows (RC-5), hardening and independent security review (RC-6), real data (RC-7).
