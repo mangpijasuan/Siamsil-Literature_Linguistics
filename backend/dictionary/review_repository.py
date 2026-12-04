@@ -1,24 +1,28 @@
 """Owner Review Center data layer (RC-1; docs/SZSD_OWNER_REVIEW_CENTER_V1.md).
 
 One decision store: dictionary review records live in `dictionary_review_records` in the same shape as the
-dictionary-reviews JSON-lines contract (ml_pipeline/scripts/dictionary_reviews.py), so they import from and export
-back to the existing files. Sense edits are written as field-level revisions. Every change is bound to the row
-version and content hash the owner saw, and nothing here sets `published`, calls a service or touches rights.
+dictionary-reviews JSON-lines contract (ml_pipeline/scripts/dictionary_reviews.py), in the two histories the existing
+files keep (`reviews` and `revisions`), so they import from and export back to those files. Sense edits are written
+as field-level revisions. Every change is bound to the row version and content hash the owner saw, and nothing here
+sets `published`, calls a service or touches rights.
 
-Records arrive already validated by ml_pipeline/scripts/dictionary_reviews.py (`load`); this module stores them,
-gives them back, and refuses anything that would change history or skip the owner checks. The caller commits.
+Records from files arrive validated by ml_pipeline/scripts/dictionary_reviews.py (`load`); records written here are
+checked against the same contract by `validate_record`, and a test keeps the two in agreement. The caller commits.
+After any error raised here the caller must roll back its transaction.
 """
 
 from __future__ import annotations
 
 import hashlib
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from models import (
@@ -32,13 +36,25 @@ from models import (
     ReviewImport,
 )
 from models.dictionary import REVIEW_STATUSES, SENSE_STATUSES
-from models.dictionary_review import RECORD_KINDS
+from models.dictionary_review import STREAM_OF_KIND, STREAMS
 from reviews.repository import canonical, record_ids
 
 OWNER_SOLE = "owner_sole"
 SENSE_ID = re.compile(r"^(ZD|ZS)-[0-9]{6,}$")
+CODE = re.compile(r"^[A-Z]{1,3}[0-9]{2,4}$")  # corpus_reviews.CODE
 # Any constant works; it only has to differ from the other importers' keys and be the same for every writer.
 RECORD_LOCK_KEY = 0x5E1A_D1C7
+LOCK_TIMEOUT = "5s"
+
+REQUIRED = {  # dictionary_reviews.REQUIRED
+    "review": ("sense_id", "decision", "shown", "reviewer", "reviewed_on"),
+    "approval": ("sense_id", "decision", "approver", "approved_on"),
+    "revision": ("sense_id", "before", "after", "proposed_by", "approver", "approved_on"),
+    "declined": ("sense_id", "after", "approver", "approved_on"),
+    "deferral": ("sense_id", "approver", "approved_on", "reason"),
+}
+REVIEW_DECISIONS = ("correct", "fix", "not_tedim", "wrong")
+APPROVAL_DECISIONS = ("approve", "reject")
 
 SCALAR_FIELDS = ("definition_en", "explanation_ctd", "usage_tier", "domain")
 EQUIVALENT_LANGUAGES = ("ctd", "my")
@@ -76,6 +92,10 @@ class PublishedReadOnly(ReviewError):
     pass
 
 
+class ReviewBusy(ReviewError):
+    """Another change held the review lock for too long; try again."""
+
+
 class RecordImportConflict(ReviewError, ValueError):
     """The decisions file disagrees with the records already stored."""
 
@@ -107,9 +127,54 @@ def content_hash(snapshot: Mapping[str, Any]) -> str:
 
 
 def zomi_text(snapshot: Mapping[str, Any]) -> str:
-    """The Zomi a reviewer checks: Zomi equivalents, then any Zomi explanation (dictionary_review.zomi_of)."""
-    equivalents = "; ".join(e["text"] for e in snapshot["equivalents"] if e["language"] == "ctd")
+    """The Zomi a reviewer checks: Zomi equivalents, then any Zomi explanation (dictionary_review.zomi_of: equivalents joined with ' ; ')."""
+    equivalents = " ; ".join(e["text"] for e in snapshot["equivalents"] if e["language"] == "ctd")
     return " | ".join(part for part in (equivalents, snapshot["sense"]["explanation_ctd"]) if part)
+
+
+def _same_text(a: Any, b: Any) -> bool:
+    return " ".join(str(a).split()) == " ".join(str(b).split())
+
+
+def validate_record(record: Mapping[str, Any]) -> None:
+    """Raise InvalidChange unless `record` is valid under the dictionary review contract.
+
+    Mirrors dictionary_reviews.validate, which is not available to the deployed backend; a test checks that the
+    two agree. Messages name fields, never values."""
+    kind = record.get("kind", "review")
+    if kind not in REQUIRED:
+        raise InvalidChange("unknown record kind")
+    missing = [name for name in REQUIRED[kind] if record.get(name) in (None, "")]
+    if missing:
+        raise InvalidChange(f"missing: {', '.join(missing)}")
+    if kind != "review" and record.get("approval") not in (None, OWNER_SOLE):
+        raise InvalidChange(f"approval, when given, must be {OWNER_SOLE}")
+    if kind == "deferral" and record.get("approval") != OWNER_SOLE:
+        raise InvalidChange("only the owner can defer a sense")
+    if not SENSE_ID.match(str(record["sense_id"])):
+        raise InvalidChange("sense_id must look like ZD-000123 or ZS-000123")
+    if kind == "review":
+        if record["decision"] not in REVIEW_DECISIONS:
+            raise InvalidChange("a review decision is correct, fix, not_tedim or wrong")
+        if record["decision"] == "fix" and not str(record.get("correction") or "").strip():
+            raise InvalidChange("a fix needs the corrected Zomi")
+        if not CODE.match(str(record["reviewer"])):
+            raise InvalidChange("reviewer must be a roster code")
+        return
+    if not CODE.match(str(record["approver"])):
+        raise InvalidChange("approver must be a roster code")
+    if kind == "approval" and record["decision"] not in APPROVAL_DECISIONS:
+        raise InvalidChange("an approval decision is approve or reject")
+    if kind == "revision":
+        proposers = record["proposed_by"]
+        if not isinstance(proposers, list) or not all(CODE.match(str(code)) for code in proposers):
+            raise InvalidChange("proposed_by must be a list of roster codes")
+        if record["approver"] in proposers and record.get("approval") != OWNER_SOLE:
+            raise InvalidChange("only the owner can approve their own correction")
+        if record.get("approval") == OWNER_SOLE and record["approver"] not in proposers:
+            raise InvalidChange("owner_sole marks the owner approving their own correction")
+        if _same_text(record["before"], record["after"]):
+            raise InvalidChange("the correction does not change the Zomi")
 
 
 def _clean(value: Any, field: str, *, required: bool = False) -> str | None:
@@ -129,30 +194,30 @@ def _clean(value: Any, field: str, *, required: bool = False) -> str | None:
 
 class DictionaryReviewRepository:
     def __init__(self, session: Session, owner_code: str = "O01") -> None:
-        if not re.fullmatch(r"[A-Z][0-9]{2,}", owner_code):
+        if not CODE.match(owner_code):
             raise ValueError("owner_code must be a roster code such as O01")
         self.session = session
         self.owner_code = owner_code
 
     # ------------------------------------------------------------------ reading
 
-    def sense_snapshot(self, sense_id: str, *, lock: bool = False) -> dict[str, Any]:
-        statement = select(DictionarySense).where(DictionarySense.id == sense_id)
-        if lock:
-            statement = statement.with_for_update()
-        sense = self.session.scalars(statement).first()
+    def sense_snapshot(self, sense_id: str) -> dict[str, Any]:
+        sense = self.session.get(DictionarySense, sense_id)
         if sense is None:
             raise UnknownTarget("no such sense")
+        return self._snapshot_of(sense)
+
+    def _snapshot_of(self, sense: DictionarySense) -> dict[str, Any]:
         entry = self.session.get(DictionaryEntry, sense.entry_id)
         equivalents = self.session.execute(
             select(DictionaryEquivalent.language, DictionaryEquivalent.kind, DictionaryEquivalent.position,
                    DictionaryEquivalent.text)
-            .where(DictionaryEquivalent.sense_id == sense_id)
+            .where(DictionaryEquivalent.sense_id == sense.id)
             .order_by(DictionaryEquivalent.language, DictionaryEquivalent.position)
         ).all()
         examples = self.session.execute(
             select(DictionaryExample.kind, DictionaryExample.position, DictionaryExample.english, DictionaryExample.ctd)
-            .where(DictionaryExample.sense_id == sense_id)
+            .where(DictionaryExample.sense_id == sense.id)
             .order_by(DictionaryExample.kind, DictionaryExample.position)
         ).all()
         return {
@@ -166,16 +231,21 @@ class DictionaryReviewRepository:
         }
 
     def state(self, sense_id: str) -> SenseState:
-        sense = self.session.get(DictionarySense, sense_id)
+        """The sense as stored now, read fresh from the database."""
+        sense = self.session.scalars(
+            select(DictionarySense).where(DictionarySense.id == sense_id).execution_options(populate_existing=True)
+        ).first()
         if sense is None:
             raise UnknownTarget("no such sense")
-        return SenseState(sense.id, sense.row_version, content_hash(self.sense_snapshot(sense_id)),
+        return SenseState(sense.id, sense.row_version, content_hash(self._snapshot_of(sense)),
                           sense.status, sense.review_status)
 
-    def records(self) -> list[dict[str, Any]]:
-        """Every stored record, exactly as recorded, in order."""
+    def records(self, stream: str) -> list[dict[str, Any]]:
+        """Every stored record of one decisions file, exactly as recorded, in order."""
+        self._check_stream(stream)
         return list(self.session.scalars(
-            select(DictionaryReviewRecord.record).order_by(DictionaryReviewRecord.position)))
+            select(DictionaryReviewRecord.record)
+            .where(DictionaryReviewRecord.stream == stream).order_by(DictionaryReviewRecord.position)))
 
     def revisions(self, sense_id: str) -> list[DictionaryRevision]:
         return list(self.session.scalars(
@@ -189,40 +259,50 @@ class DictionaryReviewRepository:
         self,
         records: list[dict[str, Any]],
         *,
+        stream: str,
         source_name: str,
         source_sha256: str,
         request_id: str | None = None,
     ) -> ImportResult:
-        """Add the file's records not yet stored, after checking the stored ones still match it."""
-        self._lock()
-        stored = list(self.session.scalars(
-            select(DictionaryReviewRecord.record_id).order_by(DictionaryReviewRecord.position)))
-        ids = record_ids(records)
-        for position, (stored_id, file_id) in enumerate(zip(stored, ids)):
-            if stored_id != file_id:
-                raise RecordImportConflict(
-                    f"{source_name} record {position + 1} differs from the stored record at the same place; "
-                    "the decisions file must only ever be appended to"
-                )
-        new = list(range(len(stored), len(records)))
-        batch = ReviewImport(source_name=source_name, source_sha256=source_sha256,
-                             records_in_file=len(records), records_added=len(new))
-        self.session.add(batch)
-        self.session.flush()
-        rows = []
-        for position in new:
-            record = records[position]
+        """Add the file's records not yet stored, after checking the stored ones still match it.
+
+        A file that is an older, shorter copy of the stored history adds nothing, as for the corpus decisions;
+        once PostgreSQL is the store (decision D2) the files are exports, so an older copy is harmless."""
+        self._check_stream(stream)
+        # Reject records of the wrong kind, and any record marked owner_sole that does not name the owner.
+        for number, record in enumerate(records, start=1):
             kind = record.get("kind", "review")
-            if kind not in RECORD_KINDS or not SENSE_ID.match(str(record.get("sense_id", ""))):
-                raise RecordImportConflict(f"{source_name} record {position + 1} is not a dictionary review record")
-            rows.append(self._row(position, ids[position], record, origin="import", import_id=batch.id))
-        self.session.add_all(rows)
-        self.session.add(AuditEvent(
-            action="dictionary_reviews.records_imported", target_type="review_import", target_id=str(batch.id),
-            request_id=request_id,
-            event_data={"source_name": source_name, "source_sha256": source_sha256, "records_added": len(new),
-                        "records_in_file": len(records), "already_stored": len(stored)}))
-        self.session.flush()
+            if STREAM_OF_KIND.get(kind) != stream or not SENSE_ID.match(str(record.get("sense_id", ""))):
+                raise RecordImportConflict(f"{source_name} record {number} does not belong in the {stream} history")
+            if record.get("approval") == OWNER_SOLE and record.get("approver") != self.owner_code:
+                raise RecordImportConflict(
+                    f"{source_name} record {number} is marked owner_sole but does not name the owner ({self.owner_code})")
+
+        with self._guard_locks():
+            self._lock()
+            stored = list(self.session.scalars(
+                select(DictionaryReviewRecord.record_id)
+                .where(DictionaryReviewRecord.stream == stream).order_by(DictionaryReviewRecord.position)))
+            ids = record_ids(records)
+            for position, (stored_id, file_id) in enumerate(zip(stored, ids)):
+                if stored_id != file_id:
+                    raise RecordImportConflict(
+                        f"{source_name} record {position + 1} differs from the stored record at the same place; "
+                        "the decisions file must only ever be appended to")
+            new = list(range(len(stored), len(records)))
+            batch = ReviewImport(source_name=source_name, source_sha256=source_sha256,
+                                 records_in_file=len(records), records_added=len(new))
+            self.session.add(batch)
+            self.session.flush()
+            self.session.add_all(
+                self._row(stream, position, ids[position], records[position], origin="import", import_id=batch.id)
+                for position in new)
+            self.session.add(AuditEvent(
+                action="dictionary_reviews.records_imported", target_type="review_import", target_id=str(batch.id),
+                request_id=request_id,
+                event_data={"stream": stream, "source_name": source_name, "source_sha256": source_sha256,
+                            "records_added": len(new), "records_in_file": len(records), "already_stored": len(stored)}))
+            self.session.flush()
         return ImportResult(len(records), len(stored), len(new), batch.id)
 
     # ------------------------------------------------------------------ records: web decisions
@@ -242,14 +322,11 @@ class DictionaryReviewRepository:
 
         `new_status` and `new_review_status` are the sense's states after this decision; the state machine that
         chooses them is the caller's (RC-3). Both are applied in the same transaction, and the row version goes up
-        by one."""
+        by one. A published sense is read-only."""
+        validate_record(record)
         kind = record.get("kind", "review")
-        if kind not in RECORD_KINDS:
-            raise InvalidChange("unknown record kind")
-        sense_id = str(record.get("sense_id", ""))
-        if not SENSE_ID.match(sense_id):
-            raise InvalidChange("sense_id must look like ZD-000123 or ZS-000123")
-        actor = record.get("reviewer") if kind == "review" else record.get("approver")
+        sense_id = str(record["sense_id"])
+        actor = record["reviewer"] if kind == "review" else record["approver"]
         if actor != self.owner_code:
             raise NotOwner("only the owner can record a decision")
         if kind != "review" and record.get("approval") != OWNER_SOLE:
@@ -261,23 +338,27 @@ class DictionaryReviewRepository:
         if new_review_status is not None and new_review_status not in REVIEW_STATUSES:
             raise InvalidChange("unknown review status")
 
-        self._lock()
-        sense = self._locked_sense(sense_id)
-        self._check_current(sense, expected_row_version, expected_content_hash)
-
-        position = self._append_record_row(record, content_hash=expected_content_hash,
-                                           expected_row_version=expected_row_version)
-        if new_status is not None:
-            sense.status = new_status
-        if new_review_status is not None:
-            sense.review_status = new_review_status
-        sense.row_version = sense.row_version + 1
-        self.session.add(AuditEvent(
-            actor_user_id=actor_user_id, action="dictionary.decision_recorded", target_type="dictionary_sense",
-            target_id=sense_id, request_id=request_id,
-            event_data={"kind": kind, "position": position, "content_hash": expected_content_hash,
-                        "row_version": sense.row_version, "status": sense.status, "review_status": sense.review_status}))
-        self.session.flush()
+        with self._guard_locks():
+            self._lock()
+            sense = self._locked_sense(sense_id)
+            if sense.status == "published":
+                raise PublishedReadOnly("a published sense is read-only in the Review Center")
+            self._check_current(sense, expected_row_version, expected_content_hash)
+            with self.session.begin_nested():
+                position = self._append_record_row(record, content_hash=expected_content_hash,
+                                                   expected_row_version=expected_row_version)
+                if new_status is not None:
+                    sense.status = new_status
+                if new_review_status is not None:
+                    sense.review_status = new_review_status
+                sense.row_version = sense.row_version + 1
+                self.session.add(AuditEvent(
+                    actor_user_id=actor_user_id, action="dictionary.decision_recorded",
+                    target_type="dictionary_sense", target_id=sense_id, request_id=request_id,
+                    event_data={"kind": kind, "position": position, "content_hash": expected_content_hash,
+                                "row_version": sense.row_version, "status": sense.status,
+                                "review_status": sense.review_status}))
+                self.session.flush()
         return position
 
     # ------------------------------------------------------------------ edits and revisions
@@ -296,73 +377,111 @@ class DictionaryReviewRepository:
     ) -> DictionaryRevision:
         """Change allow-listed fields of a sense, write a revision, and put the sense back in review.
 
-        Any earlier approval no longer matches the content hash, so it is stale. The imported `raw` data is never
-        modified. A change to the Zomi also writes the owner's `revision` record, so the existing review contract
-        sees it."""
-        unknown = sorted(set(changes) - set(EDITABLE_FIELDS))
+        The whole edit is validated before anything changes and runs inside a savepoint, so a refused edit leaves
+        nothing behind. Any earlier approval no longer matches the content hash, so it is stale. The imported `raw`
+        data is never modified. A change to the Zomi also writes the owner's `revision` record, so the existing
+        review contract sees it."""
+        unknown = [name for name in changes if name not in EDITABLE_FIELDS]
         if unknown:
             # Field names come from the caller and are not echoed back.
-            raise InvalidChange(f"{len(unknown)} field(s) cannot be edited; the editable fields are {', '.join(EDITABLE_FIELDS)}")
+            raise InvalidChange(
+                f"{len(unknown)} field(s) cannot be edited; the editable fields are {', '.join(EDITABLE_FIELDS)}")
         if not changes:
             raise InvalidChange("nothing to change")
+        plan = self._plan(changes)  # validates every value; nothing is touched yet
+        clean_reason = _clean(reason, "reason")
 
-        self._lock()
-        sense = self._locked_sense(sense_id)
-        if sense.status == "published":
-            raise PublishedReadOnly("a published sense is read-only in the Review Center")
-        self._check_current(sense, expected_row_version, expected_content_hash)
+        with self._guard_locks():
+            self._lock()
+            sense = self._locked_sense(sense_id)
+            if sense.status == "published":
+                raise PublishedReadOnly("a published sense is read-only in the Review Center")
+            self._check_current(sense, expected_row_version, expected_content_hash)
+            with self.session.begin_nested():
+                before = self._snapshot_of(sense)
+                self._apply(sense, plan)
+                self.session.flush()
+                self.session.expire(sense)
+                after = self._snapshot_of(sense)
+                fields = sorted(
+                    [f for f in SCALAR_FIELDS if before["sense"][f] != after["sense"][f]]
+                    + [f for f in ("equivalents", "examples") if before[f] != after[f]])
+                if not fields:
+                    raise InvalidChange("the change does not alter the sense")
+                zomi_before, zomi_after = zomi_text(before), zomi_text(after)
+                if zomi_before and not zomi_after:
+                    raise InvalidChange("a sense must keep its Zomi; reject or defer it instead")
 
-        before = self.sense_snapshot(sense_id)
-        self._apply(sense, changes)
-        self.session.flush()
-        after = self.sense_snapshot(sense_id)
-        fields = sorted(
-            [f for f in SCALAR_FIELDS if before["sense"][f] != after["sense"][f]]
-            + [f for f in ("equivalents", "examples") if before[f] != after[f]])
-        if not fields:
-            raise InvalidChange("the change does not alter the sense")
+                hash_before, hash_after = content_hash(before), content_hash(after)
+                number = (self.session.scalar(
+                    select(func.coalesce(func.max(DictionaryRevision.revision_no), 0)).where(
+                        DictionaryRevision.target_type == "sense", DictionaryRevision.target_id == sense_id)) or 0) + 1
+                revision = DictionaryRevision(
+                    target_type="sense", target_id=sense_id, revision_no=number, changed_fields=fields,
+                    before={f: before["sense"][f] for f in fields if f in SCALAR_FIELDS}
+                    | {f: before[f] for f in fields if f in ("equivalents", "examples")},
+                    after={f: after["sense"][f] for f in fields if f in SCALAR_FIELDS}
+                    | {f: after[f] for f in fields if f in ("equivalents", "examples")},
+                    content_hash_before=hash_before, content_hash_after=hash_after, actor_code=self.owner_code,
+                    actor_user_id=actor_user_id, reason=clean_reason, request_id=request_id)
+                self.session.add(revision)
 
-        hash_before, hash_after = content_hash(before), content_hash(after)
-        number = (self.session.scalar(
-            select(func.coalesce(func.max(DictionaryRevision.revision_no), 0)).where(
-                DictionaryRevision.target_type == "sense", DictionaryRevision.target_id == sense_id)) or 0) + 1
-        revision = DictionaryRevision(
-            target_type="sense", target_id=sense_id, revision_no=number, changed_fields=fields,
-            before={f: before["sense"][f] for f in fields if f in SCALAR_FIELDS}
-            | {f: before[f] for f in fields if f in ("equivalents", "examples")},
-            after={f: after["sense"][f] for f in fields if f in SCALAR_FIELDS}
-            | {f: after[f] for f in fields if f in ("equivalents", "examples")},
-            content_hash_before=hash_before, content_hash_after=hash_after, actor_code=self.owner_code,
-            actor_user_id=actor_user_id, reason=_clean(reason, "reason"), request_id=request_id)
-        self.session.add(revision)
+                sense.status = "in_review"
+                sense.review_status = "in_review"
+                sense.row_version = sense.row_version + 1
+                self.session.flush()
 
-        sense.status = "in_review"
-        sense.review_status = "in_review"
-        sense.row_version = sense.row_version + 1
-        self.session.flush()
-
-        stamp = utc_stamp(now)
-        if zomi_text(before) != zomi_text(after):
-            record = {"kind": "revision", "sense_id": sense_id, "before": zomi_text(before), "after": zomi_text(after),
-                      "proposed_by": [self.owner_code], "approver": self.owner_code, "approval": OWNER_SOLE,
-                      "approved_on": stamp[:10], "recorded_at": stamp, "batch": "web", "notes": ""}
-            self._append_record_row(record, content_hash=hash_after, expected_row_version=sense.row_version)
-        self.session.add(AuditEvent(
-            actor_user_id=actor_user_id, action="dictionary.sense_edited", target_type="dictionary_sense",
-            target_id=sense_id, request_id=request_id,
-            event_data={"revision_no": number, "changed_fields": fields, "content_hash_before": hash_before,
-                        "content_hash_after": hash_after, "row_version": sense.row_version}))
-        self.session.flush()
+                contract = "none"
+                if zomi_before != zomi_after:
+                    if zomi_before:
+                        stamp = utc_stamp(now)
+                        record = {"kind": "revision", "sense_id": sense_id, "before": zomi_before, "after": zomi_after,
+                                  "proposed_by": [self.owner_code], "approver": self.owner_code,
+                                  "approval": OWNER_SOLE, "approved_on": stamp[:10], "recorded_at": stamp,
+                                  "batch": "web", "notes": ""}
+                        validate_record(record)
+                        self._append_record_row(record, content_hash=hash_after, expected_row_version=sense.row_version)
+                        contract = "revision_record"
+                    else:
+                        # The contract's revision needs a non-empty `before`, so Zomi added to a sense that had
+                        # none cannot be written as one. It is kept in the revision above and flagged here.
+                        contract = "not_representable"
+                self.session.add(AuditEvent(
+                    actor_user_id=actor_user_id, action="dictionary.sense_edited", target_type="dictionary_sense",
+                    target_id=sense_id, request_id=request_id,
+                    event_data={"revision_no": number, "changed_fields": fields, "content_hash_before": hash_before,
+                                "content_hash_after": hash_after, "row_version": sense.row_version,
+                                "contract_record": contract}))
+                self.session.flush()
         return revision
 
     # ------------------------------------------------------------------ internals
+
+    @staticmethod
+    def _check_stream(stream: str) -> None:
+        if stream not in STREAMS:
+            raise ValueError(f"stream must be one of {', '.join(STREAMS)}")
+
+    @contextmanager
+    def _guard_locks(self) -> Iterator[None]:
+        """Bound every wait for a lock, and report a timeout as ReviewBusy instead of waiting forever."""
+        try:
+            self.session.execute(text("SELECT set_config('lock_timeout', :timeout, true)"), {"timeout": LOCK_TIMEOUT})
+            yield
+        except DBAPIError as error:
+            if getattr(error.orig, "sqlstate", None) == "55P03":
+                raise ReviewBusy("another change is in progress; try again") from None
+            raise
 
     def _lock(self) -> None:
         self.session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": RECORD_LOCK_KEY})
 
     def _locked_sense(self, sense_id: str) -> DictionarySense:
+        # populate_existing: a sense already loaded in this session must be re-read after the lock is taken, or a
+        # change committed meanwhile would go unseen.
         sense = self.session.scalars(
-            select(DictionarySense).where(DictionarySense.id == sense_id).with_for_update()).first()
+            select(DictionarySense).where(DictionarySense.id == sense_id).with_for_update()
+            .execution_options(populate_existing=True)).first()
         if sense is None:
             raise UnknownTarget("no such sense")
         return sense
@@ -370,52 +489,53 @@ class DictionaryReviewRepository:
     def _check_current(self, sense: DictionarySense, expected_row_version: int, expected_hash: str) -> None:
         if sense.row_version != expected_row_version:
             raise ReviewConflict("the sense changed since you opened it")
-        if content_hash(self.sense_snapshot(sense.id)) != expected_hash:
+        if content_hash(self._snapshot_of(sense)) != expected_hash:
             raise StaleDecision("the sense content changed since you opened it")
 
-    def _row(self, position: int, record_id: str, record: dict[str, Any], *, origin: str, import_id: UUID | None,
-             content_hash: str | None = None, expected_row_version: int | None = None) -> DictionaryReviewRecord:
+    def _row(self, stream: str, position: int, record_id: str, record: dict[str, Any], *, origin: str,
+             import_id: UUID | None, content_hash: str | None = None,
+             expected_row_version: int | None = None) -> DictionaryReviewRecord:
         kind = record.get("kind", "review")
         is_review = kind == "review"
         return DictionaryReviewRecord(
-            position=position, record_id=record_id, import_id=import_id, origin=origin, kind=kind,
+            stream=stream, position=position, record_id=record_id, import_id=import_id, origin=origin, kind=kind,
             sense_id=record["sense_id"], actor_code=record["reviewer"] if is_review else record["approver"],
             decided_on=record["reviewed_on"] if is_review else record["approved_on"], batch=record.get("batch"),
             content_hash=content_hash, expected_row_version=expected_row_version, record=record)
 
     def _append_record_row(self, record: dict[str, Any], *, content_hash: str, expected_row_version: int) -> int:
+        stream = STREAM_OF_KIND[record.get("kind", "review")]
         earlier = self.session.scalar(select(func.count()).select_from(DictionaryReviewRecord).where(
             DictionaryReviewRecord.record == record))
         record_id = hashlib.sha256(f"{canonical(record)}\0{earlier}".encode("utf-8")).hexdigest()
-        position = self.session.scalar(select(func.coalesce(func.max(DictionaryReviewRecord.position) + 1, 0)))
-        self.session.add(self._row(position, record_id, record, origin="web", import_id=None,
+        position = self.session.scalar(select(func.coalesce(func.max(DictionaryReviewRecord.position) + 1, 0)).where(
+            DictionaryReviewRecord.stream == stream))
+        self.session.add(self._row(stream, position, record_id, record, origin="web", import_id=None,
                                    content_hash=content_hash, expected_row_version=expected_row_version))
         return position
 
-    def _apply(self, sense: DictionarySense, changes: Mapping[str, Any]) -> None:
+    def _plan(self, changes: Mapping[str, Any]) -> dict[str, Any]:
+        """Validate every requested change and return what to apply. Touches nothing."""
+        plan: dict[str, Any] = {}
         for field in SCALAR_FIELDS:
             if field in changes:
                 value = _clean(changes[field], field)
                 if field == "usage_tier" and value is not None and not re.fullmatch(r"[A-Z0-9]{1,2}", value):
                     raise InvalidChange("usage_tier must be one or two capital letters or digits")
-                setattr(sense, field, value)
+                plan[field] = value
         if "equivalents" in changes:
-            rows = self._list(changes["equivalents"], "equivalents")
-            self.session.execute(delete(DictionaryEquivalent).where(DictionaryEquivalent.sense_id == sense.id))
-            counters: dict[str, int] = {}
-            for item in rows:
+            rows, counters = [], {}
+            for item in self._list(changes["equivalents"], "equivalents"):
                 language, kind = item.get("language"), item.get("kind", "equivalent")
                 if language not in EQUIVALENT_LANGUAGES or kind not in EQUIVALENT_KINDS:
                     raise InvalidChange("an equivalent needs a language (ctd or my) and a kind (equivalent or gloss)")
                 counters[language] = counters.get(language, 0) + 1
-                self.session.add(DictionaryEquivalent(
-                    sense_id=sense.id, language=language, kind=kind, position=counters[language],
-                    text=_clean(item.get("text"), "equivalent text", required=True)))
+                rows.append({"language": language, "kind": kind, "position": counters[language],
+                             "text": _clean(item.get("text"), "equivalent text", required=True)})
+            plan["equivalents"] = rows
         if "examples" in changes:
-            rows = self._list(changes["examples"], "examples")
-            self.session.execute(delete(DictionaryExample).where(DictionaryExample.sense_id == sense.id))
-            counters = {}
-            for item in rows:
+            rows, counters = [], {}
+            for item in self._list(changes["examples"], "examples"):
                 kind = item.get("kind", "example")
                 if kind not in EXAMPLE_KINDS:
                     raise InvalidChange("an example kind is example or phrase")
@@ -423,12 +543,23 @@ class DictionaryReviewRepository:
                 if english is None and ctd is None:
                     raise InvalidChange("an example needs English or Zomi text")
                 counters[kind] = counters.get(kind, 0) + 1
-                self.session.add(DictionaryExample(
-                    sense_id=sense.id, kind=kind, position=counters[kind], english=english, ctd=ctd))
+                rows.append({"kind": kind, "position": counters[kind], "english": english, "ctd": ctd})
+            plan["examples"] = rows
+        return plan
+
+    def _apply(self, sense: DictionarySense, plan: Mapping[str, Any]) -> None:
+        for field in SCALAR_FIELDS:
+            if field in plan:
+                setattr(sense, field, plan[field])
+        if "equivalents" in plan:
+            self.session.execute(delete(DictionaryEquivalent).where(DictionaryEquivalent.sense_id == sense.id))
+            self.session.add_all(DictionaryEquivalent(sense_id=sense.id, **row) for row in plan["equivalents"])
+        if "examples" in plan:
+            self.session.execute(delete(DictionaryExample).where(DictionaryExample.sense_id == sense.id))
+            self.session.add_all(DictionaryExample(sense_id=sense.id, **row) for row in plan["examples"])
 
     @staticmethod
     def _list(value: Any, name: str) -> list[Mapping[str, Any]]:
         if not isinstance(value, list) or not all(isinstance(item, Mapping) for item in value) or len(value) > 100:
             raise InvalidChange(f"{name} must be a list of at most 100 objects")
         return value
-

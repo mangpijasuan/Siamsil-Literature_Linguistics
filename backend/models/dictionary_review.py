@@ -27,18 +27,24 @@ from sqlalchemy.orm import Mapped, mapped_column
 from models.base import Base
 
 RECORD_KINDS = ("review", "approval", "revision", "declined", "deferral")
+# The two existing decision files, each its own ordered history.
+STREAM_OF_KIND = {"review": "reviews", "approval": "reviews", "deferral": "reviews",
+                  "revision": "revisions", "declined": "revisions"}
+STREAMS = ("reviews", "revisions")
 
 
 class DictionaryReviewRecord(Base):
     """One decision record, in the same shape as the dictionary-reviews JSON-lines contract.
 
-    `position` is the record's place in the history, so it is part of each decision. Imported
+    `stream` is the decisions file the record belongs to (`reviews` or `revisions`) and `position` is its place in
+    that file, so it is part of each decision. Imported
     records come from the existing files; web records are written by the Review Center and carry the
     content hash and row version the owner saw.
     """
 
     __tablename__ = "dictionary_review_records"
 
+    stream: Mapped[str] = mapped_column(String(16), primary_key=True)
     position: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
     record_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     import_id: Mapped[Optional[uuid.UUID]] = mapped_column(

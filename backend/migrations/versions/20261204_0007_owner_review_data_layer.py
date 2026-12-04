@@ -18,8 +18,54 @@ down_revision: Union[str, None] = "20261027_0006"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-RECORD_KINDS = ("review", "approval", "revision", "declined", "deferral")
-APPEND_ONLY_TABLES = ("dictionary_review_records", "dictionary_revisions", "audit_events")
+
+# Plain statements, written out in full. Table names are fixed here and never built from input.
+UPGRADE_STATEMENTS = (
+    """
+    CREATE FUNCTION append_only_guard() RETURNS trigger AS $$
+    BEGIN
+        RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+    END;
+    $$ LANGUAGE plpgsql
+    """,
+    # audit_events and dictionary_revisions point at users with ON DELETE SET NULL. Deleting a user must still
+    # work, so this guard lets that one update through (only actor_user_id, only to NULL) and refuses the rest.
+    """
+    CREATE FUNCTION history_guard() RETURNS trigger AS $$
+    BEGIN
+        IF TG_OP = 'UPDATE'
+           AND OLD.actor_user_id IS NOT NULL AND NEW.actor_user_id IS NULL
+           AND (to_jsonb(NEW) - 'actor_user_id') = (to_jsonb(OLD) - 'actor_user_id') THEN
+            RETURN NEW;
+        END IF;
+        RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+    END;
+    $$ LANGUAGE plpgsql
+    """,
+    "CREATE TRIGGER dictionary_review_records_append_only BEFORE UPDATE OR DELETE ON dictionary_review_records "
+    "FOR EACH ROW EXECUTE FUNCTION append_only_guard()",
+    "CREATE TRIGGER dictionary_review_records_no_truncate BEFORE TRUNCATE ON dictionary_review_records "
+    "FOR EACH STATEMENT EXECUTE FUNCTION append_only_guard()",
+    "CREATE TRIGGER dictionary_revisions_append_only BEFORE UPDATE OR DELETE ON dictionary_revisions "
+    "FOR EACH ROW EXECUTE FUNCTION history_guard()",
+    "CREATE TRIGGER dictionary_revisions_no_truncate BEFORE TRUNCATE ON dictionary_revisions "
+    "FOR EACH STATEMENT EXECUTE FUNCTION append_only_guard()",
+    "CREATE TRIGGER audit_events_append_only BEFORE UPDATE OR DELETE ON audit_events "
+    "FOR EACH ROW EXECUTE FUNCTION history_guard()",
+    "CREATE TRIGGER audit_events_no_truncate BEFORE TRUNCATE ON audit_events "
+    "FOR EACH STATEMENT EXECUTE FUNCTION append_only_guard()",
+)
+
+DOWNGRADE_STATEMENTS = (
+    "DROP TRIGGER IF EXISTS audit_events_no_truncate ON audit_events",
+    "DROP TRIGGER IF EXISTS audit_events_append_only ON audit_events",
+    "DROP TRIGGER IF EXISTS dictionary_revisions_no_truncate ON dictionary_revisions",
+    "DROP TRIGGER IF EXISTS dictionary_revisions_append_only ON dictionary_revisions",
+    "DROP TRIGGER IF EXISTS dictionary_review_records_no_truncate ON dictionary_review_records",
+    "DROP TRIGGER IF EXISTS dictionary_review_records_append_only ON dictionary_review_records",
+    "DROP FUNCTION IF EXISTS history_guard()",
+    "DROP FUNCTION IF EXISTS append_only_guard()",
+)
 
 
 def upgrade() -> None:
@@ -28,9 +74,11 @@ def upgrade() -> None:
     op.add_column("dictionary_entries", sa.Column("row_version", sa.BigInteger(), nullable=False, server_default="1"))
     op.create_index("ix_dictionary_senses_review_state", "dictionary_senses", ["review_status", "status"])
 
-    kinds = ", ".join(repr(k) for k in RECORD_KINDS)
     op.create_table(
         "dictionary_review_records",
+        # The two existing decision files are two histories: dictionary-reviews.jsonl (reviews, approvals,
+        # deferrals) and dictionary-revisions.jsonl (revisions, declined). Each keeps its own order.
+        sa.Column("stream", sa.String(16), nullable=False),
         sa.Column("position", sa.Integer(), nullable=False, autoincrement=False),
         sa.Column("record_id", sa.String(64), nullable=False),
         sa.Column("import_id", postgresql.UUID(as_uuid=True), nullable=True),
@@ -45,8 +93,16 @@ def upgrade() -> None:
         sa.Column("record", postgresql.JSONB(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
         sa.CheckConstraint("position >= 0", name="ck_dictionary_review_records_position"),
-        sa.CheckConstraint(f"kind IN ({kinds})", name="ck_dictionary_review_records_kind"),
+        sa.CheckConstraint(
+            "kind IN ('review', 'approval', 'revision', 'declined', 'deferral')",
+            name="ck_dictionary_review_records_kind",
+        ),
         sa.CheckConstraint("origin IN ('import', 'web')", name="ck_dictionary_review_records_origin"),
+        sa.CheckConstraint(
+            "(stream = 'reviews' AND kind IN ('review', 'approval', 'deferral'))"
+            " OR (stream = 'revisions' AND kind IN ('revision', 'declined'))",
+            name="ck_dictionary_review_records_stream",
+        ),
         sa.CheckConstraint("sense_id ~ '^(ZD|ZS)-[0-9]{6,}$'", name="ck_dictionary_review_records_sense_id"),
         sa.CheckConstraint(
             "(origin = 'import' AND import_id IS NOT NULL)"
@@ -54,7 +110,7 @@ def upgrade() -> None:
             name="ck_dictionary_review_records_origin_fields",
         ),
         sa.ForeignKeyConstraint(["import_id"], ["review_imports.id"], ondelete="RESTRICT"),
-        sa.PrimaryKeyConstraint("position"),
+        sa.PrimaryKeyConstraint("stream", "position"),
         sa.UniqueConstraint("record_id"),
     )
     op.create_index("ix_dictionary_review_records_sense_id", "dictionary_review_records", ["sense_id"])
@@ -91,36 +147,18 @@ def upgrade() -> None:
     op.create_index("ix_dictionary_revisions_target", "dictionary_revisions", ["target_type", "target_id"])
 
     # Decision records, revisions and the audit trail are histories: the database itself refuses to change them.
-    op.execute(
-        """
-        CREATE FUNCTION append_only_guard() RETURNS trigger AS $$
-        BEGIN
-            RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
-        END;
-        $$ LANGUAGE plpgsql
-        """
-    )
-    for table in APPEND_ONLY_TABLES:
-        op.execute(
-            f"CREATE TRIGGER {table}_append_only BEFORE UPDATE OR DELETE ON {table} "
-            "FOR EACH ROW EXECUTE FUNCTION append_only_guard()"
-        )
-        # Row triggers do not see TRUNCATE, so refuse it with a statement trigger.
-        op.execute(
-            f"CREATE TRIGGER {table}_no_truncate BEFORE TRUNCATE ON {table} "
-            "FOR EACH STATEMENT EXECUTE FUNCTION append_only_guard()"
-        )
+    for statement in UPGRADE_STATEMENTS:
+        op.execute(statement)
 
 
 def downgrade() -> None:
-    for table in reversed(APPEND_ONLY_TABLES):
-        op.execute(f"DROP TRIGGER IF EXISTS {table}_no_truncate ON {table}")
-        op.execute(f"DROP TRIGGER IF EXISTS {table}_append_only ON {table}")
-    op.execute("DROP FUNCTION IF EXISTS append_only_guard()")
+    for statement in DOWNGRADE_STATEMENTS:
+        op.execute(statement)
     op.drop_index("ix_dictionary_revisions_target", table_name="dictionary_revisions")
     op.drop_table("dictionary_revisions")
-    for name in ("import_id", "actor_code", "sense_id"):
-        op.drop_index(f"ix_dictionary_review_records_{name}", table_name="dictionary_review_records")
+    op.drop_index("ix_dictionary_review_records_import_id", table_name="dictionary_review_records")
+    op.drop_index("ix_dictionary_review_records_actor_code", table_name="dictionary_review_records")
+    op.drop_index("ix_dictionary_review_records_sense_id", table_name="dictionary_review_records")
     op.drop_table("dictionary_review_records")
     op.drop_index("ix_dictionary_senses_review_state", table_name="dictionary_senses")
     op.drop_column("dictionary_entries", "row_version")

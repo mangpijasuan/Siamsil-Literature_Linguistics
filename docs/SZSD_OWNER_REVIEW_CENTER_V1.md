@@ -335,10 +335,10 @@ D1 to D9 were approved as recommended: D1 local or private first, never the publ
 |---|---|
 | Migration `20261204_0007` (reversible; upgrade, downgrade and upgrade verified; `alembic check` clean) | `backend/migrations/versions/` |
 | `row_version` on senses and entries; `dictionary_review_records` and `dictionary_revisions` tables; append-only triggers on both and on `audit_events` | migration and `backend/models/dictionary_review.py` |
-| Repository: content hash, sense snapshot, import and export parity, owner-only decision records bound to row version and content hash, sense edits with revisions | `backend/dictionary/review_repository.py` |
+| Repository: content hash, sense snapshot, import and export parity for the two existing decision files (`reviews` and `revisions` histories), owner-only decision records validated against the contract and bound to row version and content hash, sense edits with revisions that are atomic | `backend/dictionary/review_repository.py` |
 | `deferral` kind in the existing contract (old files load and decide unchanged) | `ml_pipeline/scripts/dictionary_reviews.py` |
 | Import and export command | `backend/scripts/dictionary_review_records.py` |
-| Tests: 34 new, on synthetic data, including a concurrent-edit test | `backend/tests/test_dictionary_review_records.py` |
+| Tests: 46 new, on synthetic data, including concurrency, lock-timeout and contract-parity tests | `backend/tests/test_dictionary_review_records.py` |
 
 ### 16.3 Deviations and findings from building it
 
@@ -349,3 +349,26 @@ D1 to D9 were approved as recommended: D1 local or private first, never the publ
 5. **Search indexes** (trigram) move to RC-2 with the read endpoints, so RC-1 does not require the `pg_trgm` extension. Only a btree index on review state was added.
 6. **A privacy test caught a real defect during RC-1:** an error message echoed a caller-supplied field name. It no longer does, and the test stays.
 7. **Not yet done:** the state machine that chooses `status` and `review_status` for each decision (RC-3), the owner role and routes (RC-2), `hide_parameters` on the engine and the traceback logger fix (RC-2, before any real data), and everything in the UI.
+
+### 16.4 Changes made after the automated review of the RC-1 pull request
+
+An automated security review of the RC-1 PR raised 15 findings; each was checked against the code and tested. Thirteen led to changes:
+
+1. **Two histories.** The existing workflow keeps two decision files, so a single global history could not import both. Records now carry a `stream` (`reviews` or `revisions`) with their own order, and import and export work per file.
+2. **Decisions are validated against the full contract** before they are stored (`validate_record`), and a test checks that it accepts and refuses exactly what `dictionary_reviews.validate` does.
+3. **An imported `owner_sole` record must name the configured owner.** The file contract alone checks only the marker and the roster-code shape.
+4. **Legacy tools bump the row version** whenever they really change a sense (`apply`, `write_revision`), so the conflict check sees their changes; unchanged senses are not bumped.
+5. **A published sense takes no decision** as well as no edit.
+6. **Edits are all or nothing.** Every value is validated before anything changes, and the change runs in a savepoint.
+7. **Deleting a user still works.** The two tables that point at users with `ON DELETE SET NULL` use a guard that allows that single update (actor cleared, nothing else changed) and still refuses every other change.
+8. **An edit cannot leave a sense with no Zomi.** Zomi added to a sense that had none is kept in the revision but cannot be a contract `revision` record (the contract needs a non-empty `before`); the audit event says so.
+9. **Lock waits are bounded** (`lock_timeout`, reported as `ReviewBusy`) instead of waiting forever.
+10. **The command-line export is safer:** a private temporary file (mode 0600 for a new file), an atomic replace, and the read and write held under one folder lock so an older read cannot replace a newer export.
+11. **The migration uses plain written-out SQL** instead of statements built from table names (this had been flagged as a SQL-injection pattern; the names were constants, but the form is now unambiguous).
+12. **A separator mismatch** with the legacy tools (`" ; "` against `"; "`) was found while writing the legacy-compatibility test and fixed.
+13. **The locked sense is re-read explicitly** (`populate_existing`). A mutation test showed SQLAlchemy already refreshes on `FOR UPDATE`, so this is defence in depth, kept with its regression test.
+
+Two findings were examined and not changed:
+
+- **A shorter, older file imports as a no-op** rather than an error. This matches the corpus-decision importer, and once PostgreSQL is the store (D2) the files are exports, so an older copy is harmless.
+- **The legacy export still holds deferred senses out of batches.** Deferred senses are meant to leave the main queue until the deferral is lifted, and the legacy command is retired for dictionary review after the D2 cutover.
