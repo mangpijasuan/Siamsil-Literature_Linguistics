@@ -1,15 +1,15 @@
 {
   "name": "siamsil-language",
   "version": "v2",
-  "created_at": "2026-11-30T04:05:30.090922+00:00",
+  "created_at": "2026-12-04T22:36:44.196786+00:00",
   "script_version": "1.4.0",
   "database": {
     "path": "data/processed/language/siamsil_language.sqlite",
-    "bytes": 1670512640,
-    "sha256": "bf5335a55973c9a8ec2cdf1fc1deeb453a644922f20f53af7f9d047e70b495b8"
+    "bytes": 1534885888,
+    "sha256": "7f0c696e2d26c5e8631ab5e5693fd113b5445fd0fdeada62b5ff87f36e5fa673"
   },
   "counts": {
-    "dictionary_entries": 50282,
+    "dictionary_entries": 78294,
     "parallel_sentences": 1775043,
     "corpus_review_records": 0
   },
