@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T22:36:44.196786+00:00",
+  "generated_at": "2026-12-04T22:52:00.730719+00:00",
   "script_version": "1.4.0",
   "dataset_version": "v2",
   "dictionary": {
@@ -11,12 +11,8 @@
     "empty_definition": 0,
     "approved_corrections": 0,
     "corrections_skipped_changed_source": 0,
-    "owner_applied_changes": {
-      "zomi_standardized": 341,
-      "not_in_the_live_dictionary": 144,
-      "inflected_forms_noted": 1638
-    },
-    "source": "English–Zomi–Burmese Translation Master",
+    "owner_applied_changes": {},
+    "source": "Zomi Standard Dictionary",
     "note": "Sole dictionary source shown in the app; every entry unreviewed except approved corrections (reviewed and approved, by two people or by the owner alone), which are verified, and the owner's own Zomi headwords (owner_applied_changes, docs/CHANGESETS.md)."
   },
   "parallel": {
@@ -54,7 +50,7 @@
       -0.4754,
       0.6931
     ],
-    "evaluation_items_checked": 0,
+    "evaluation_items_checked": 210,
     "quality_flags": {
       "number_mismatch": 4324,
       "target_reused": 42553,
