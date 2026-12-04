@@ -1,5 +1,7 @@
 # Siamsil target architecture
 
+> **2026-12-03 governance decision:** See [SZSF institutional architecture](SZSF_INSTITUTIONAL_ARCHITECTURE.md) for the approved Standard Form umbrella, SZSD, SZST, SZSG and SZSO. Existing interchange format and runtime contracts remain unchanged; the forthcoming SZSD master is pending validation and release.
+
 > For the mobile-first product and language-model training design, use
 > [`MOBILE_AI_ARCHITECTURE.md`](MOBILE_AI_ARCHITECTURE.md). This document remains
 > the incremental migration reference for the current web MVP.
