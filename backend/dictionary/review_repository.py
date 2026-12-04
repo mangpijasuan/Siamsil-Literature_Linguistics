@@ -56,6 +56,11 @@ REQUIRED = {  # dictionary_reviews.REQUIRED
 REVIEW_DECISIONS = ("correct", "fix", "not_tedim", "wrong")
 APPROVAL_DECISIONS = ("approve", "reject")
 
+# Decisions the web can record directly. Revisions are written only by edit_sense, from a real change to the stored
+# sense; a hand-built `revision` or `declined` record could otherwise alter the language release without matching
+# the stored text.
+WEB_KINDS = ("review", "approval", "deferral")
+
 SCALAR_FIELDS = ("definition_en", "explanation_ctd", "usage_tier", "domain")
 EQUIVALENT_LANGUAGES = ("ctd", "my")
 EQUIVALENT_KINDS = ("equivalent", "gloss")
@@ -307,9 +312,13 @@ class DictionaryReviewRepository:
 
     # ------------------------------------------------------------------ records: web decisions
 
-    def append_web_record(
+    def append_web_record(self, record: dict[str, Any], **options: Any) -> int:
+        """One owner decision record; see append_web_records. Returns its position."""
+        return self.append_web_records([record], **options)[0]
+
+    def append_web_records(
         self,
-        record: dict[str, Any],
+        records: list[dict[str, Any]],
         *,
         expected_row_version: int,
         expected_content_hash: str,
@@ -317,20 +326,29 @@ class DictionaryReviewRepository:
         new_review_status: str | None = None,
         actor_user_id: UUID | None = None,
         request_id: str | None = None,
-    ) -> int:
-        """Store one owner decision, bound to the version and content the owner saw. Returns its position.
+    ) -> list[int]:
+        """Store one owner decision, as one or more records, in one step. Returns their positions.
 
-        `new_status` and `new_review_status` are the sense's states after this decision; the state machine that
-        chooses them is the caller's (RC-3). Both are applied in the same transaction, and the row version goes up
-        by one. A published sense is read-only."""
-        validate_record(record)
-        kind = record.get("kind", "review")
-        sense_id = str(record["sense_id"])
-        actor = record["reviewer"] if kind == "review" else record["approver"]
-        if actor != self.owner_code:
-            raise NotOwner("only the owner can record a decision")
-        if kind != "review" and record.get("approval") != OWNER_SOLE:
-            raise InvalidChange(f"an owner decision is marked {OWNER_SOLE}")
+        An approval is a pair under the existing contract (the owner's `review`, then the owner's `approval`), so a
+        decision can need several records. They are validated first, written together under the lock against the
+        version and content the owner saw, and the row version goes up once. Either all are stored or none.
+        `new_status` and `new_review_status` are the sense's states afterwards; the state machine that chooses them
+        is the caller's (RC-3). A published sense is read-only."""
+        if not records:
+            raise InvalidChange("nothing to record")
+        sense_id = str(records[0].get("sense_id", ""))
+        for record in records:
+            validate_record(record)
+            kind = record.get("kind", "review")
+            if kind not in WEB_KINDS:
+                raise InvalidChange("the web records reviews, approvals and deferrals; revisions come from edits")
+            if str(record["sense_id"]) != sense_id:
+                raise InvalidChange("one decision concerns one sense")
+            actor = record["reviewer"] if kind == "review" else record["approver"]
+            if actor != self.owner_code:
+                raise NotOwner("only the owner can record a decision")
+            if kind != "review" and record.get("approval") != OWNER_SOLE:
+                raise InvalidChange(f"an owner decision is marked {OWNER_SOLE}")
         if new_status is not None and new_status not in SENSE_STATUSES:
             raise InvalidChange("unknown sense status")
         if new_status == "published":
@@ -345,8 +363,10 @@ class DictionaryReviewRepository:
                 raise PublishedReadOnly("a published sense is read-only in the Review Center")
             self._check_current(sense, expected_row_version, expected_content_hash)
             with self.session.begin_nested():
-                position = self._append_record_row(record, content_hash=expected_content_hash,
-                                                   expected_row_version=expected_row_version)
+                positions = [
+                    self._append_record_row(record, content_hash=expected_content_hash,
+                                            expected_row_version=expected_row_version)
+                    for record in records]
                 if new_status is not None:
                     sense.status = new_status
                 if new_review_status is not None:
@@ -355,11 +375,11 @@ class DictionaryReviewRepository:
                 self.session.add(AuditEvent(
                     actor_user_id=actor_user_id, action="dictionary.decision_recorded",
                     target_type="dictionary_sense", target_id=sense_id, request_id=request_id,
-                    event_data={"kind": kind, "position": position, "content_hash": expected_content_hash,
-                                "row_version": sense.row_version, "status": sense.status,
-                                "review_status": sense.review_status}))
+                    event_data={"kinds": [r.get("kind", "review") for r in records], "positions": positions,
+                                "content_hash": expected_content_hash, "row_version": sense.row_version,
+                                "status": sense.status, "review_status": sense.review_status}))
                 self.session.flush()
-        return position
+        return positions
 
     # ------------------------------------------------------------------ edits and revisions
 

@@ -6,6 +6,10 @@ Create Date: 2026-12-04
 
 docs/SZSD_OWNER_REVIEW_CENTER_V1.md, section 5.1. Additive and reversible: no existing row is changed, the
 imported `raw` data is untouched, and nothing here publishes or releases a dataset.
+
+WARNING: downgrade drops dictionary_review_records and dictionary_revisions, which hold the owner's decision history
+once the Review Center is used. Export both histories (backend/scripts/dictionary_review_records.py export) and keep
+a database backup before downgrading anywhere that holds real decisions.
 """
 from typing import Sequence, Union
 

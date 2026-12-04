@@ -494,6 +494,35 @@ class RepositoryTests(unittest.TestCase):
                 self.decide(bad)
         self.assertEqual((self.repo.records("reviews"), self.state().row_version), ([], 1))
 
+    def test_an_approval_pair_is_stored_together_and_all_or_nothing(self) -> None:
+        state = self.state()
+        positions = self.repo.append_web_records(
+            [review(), approval()], expected_row_version=state.row_version, expected_content_hash=state.content_hash,
+            new_status="approved", new_review_status="approved")
+        self.assertEqual(positions, [0, 1])
+        self.assertEqual(self.state().row_version, state.row_version + 1)  # one decision, one bump
+        self.assertEqual(dr.decide(self.repo.records("reviews"))[SENSE].status, dr.HUMAN_APPROVED)
+        event = self.session.scalars(select(AuditEvent).where(AuditEvent.action == "dictionary.decision_recorded")).one()
+        self.assertEqual(event.event_data["kinds"], ["review", "approval"])
+        # a bad second record, a record for another sense, a non-owner and an empty list store nothing
+        fresh = self.state()
+        for bad in ([review(), approval(decision="hold")], [review(), approval(OTHER)], [review(), approval(approver="E01")], []):
+            with self.assertRaises((InvalidChange, NotOwner)):
+                self.repo.append_web_records(bad, expected_row_version=fresh.row_version,
+                                             expected_content_hash=fresh.content_hash)
+        self.assertEqual(len(self.repo.records("reviews")), 2)
+        self.assertEqual(self.state().row_version, fresh.row_version)
+
+    def test_the_web_cannot_write_revision_or_declined_records_directly(self) -> None:
+        forged = {"kind": "revision", "sense_id": SENSE, "before": "ZOMI_A", "after": "FORGED", "proposed_by": ["O01"],
+                  "approver": "O01", "approval": "owner_sole", "approved_on": "2026-12-01"}
+        declined = {"kind": "declined", "sense_id": SENSE, "after": "X", "approver": "O01", "approved_on": "2026-12-01"}
+        for record in (forged, declined):
+            self.assertEqual(dr.validate(record), [])  # valid in the file contract
+            with self.assertRaises(InvalidChange):
+                self.decide(record)
+        self.assertEqual((self.repo.records("revisions"), self.state().row_version), ([], 1))
+
     def test_a_published_sense_takes_no_decision_and_no_edit(self) -> None:
         self.session.get(DictionarySense, SENSE).status = "published"
         self.session.flush()
