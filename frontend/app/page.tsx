@@ -9,7 +9,7 @@ import "./siamsil-home.css";
 const FEATURES: Array<{ href: string; title: string; subtitle: string; tile: string }> = [
   { href: "/zomidictionary", title: "Dictionary", subtitle: "Look up English and Zomi words, with their source", tile: "dictionary" },
   { href: "/zomitranslate", title: "Translate", subtitle: "Find stored translations. Unreviewed ones are labelled", tile: "translate" },
-  { href: "/chat", title: "Siamsil AI", subtitle: "Source-grounded language help", tile: "ai" },
+  { href: "/chat", title: "Siamsil Intelligence", subtitle: "Source-grounded language help", tile: "ai" },
   { href: "/bible", title: "Bible", subtitle: "Read, search and study", tile: "bible" },
   { href: "/learning", title: "Learn", subtitle: "Lessons and reviewed phrases", tile: "learn" },
   // Church Hub is a static app, so it is a plain link; its tile is the sidebar's church glyph.
@@ -35,7 +35,7 @@ const FREE_TOOLS = [
   "The Zomi Bible versions Siamsil may show",
   "Translations Siamsil already holds, with their source",
   "Everyday phrases reviewed by Zomi teachers",
-  "Siamsil AI answers that show where they come from",
+  "Siamsil Intelligence answers that show where they come from",
   "Your own workspace of saved words and progress",
 ];
 const DATA_PRINCIPLES = [
