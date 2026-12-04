@@ -1,6 +1,6 @@
 # SZSD quality integration contract
 
-Status: proposed implementation gate; no new engine claimed. The owner-approved SZSF architecture is in PR #140; intake pilot in PR #142. Neither is assumed merged.
+Status: proposed implementation gate; no new engine claimed. The owner-approved architecture is in [SZSF_INSTITUTIONAL_ARCHITECTURE.md](SZSF_INSTITUTIONAL_ARCHITECTURE.md); the structural intake pilot is in [SZSD_INTAKE_AUDIT.md](SZSD_INTAKE_AUDIT.md).
 
 ## Reuse, do not duplicate
 
