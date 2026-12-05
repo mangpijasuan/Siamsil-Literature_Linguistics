@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../../translate-workbench.css";
 
 export const metadata: Metadata = {
   title: "Zomi Translate",

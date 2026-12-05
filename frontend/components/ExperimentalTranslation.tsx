@@ -57,6 +57,7 @@ export default function ExperimentalTranslation({ query, direction }: { query: s
 
   return (
     <section className="tr-exp" aria-label="Machine translation (experimental)">
+      <div className="tr-exp-mode"><span className="tr-chip tr-chip-experimental">Experimental MT</span><span>Optional · generated, not verified</span></div>
       <button
         type="button"
         className="tr-exp-switch"
@@ -64,7 +65,7 @@ export default function ExperimentalTranslation({ query, direction }: { query: s
         aria-describedby={hosted ? "tr-exp-provider-note" : undefined}
         onClick={generate}
       >
-        {current?.error ? "Try again" : "Generate translation (experimental)"}
+        {current?.error ? "Try again (experimental)" : "Generate translation (experimental)"}
       </button>
       {hosted && <p className="tr-exp-note" id="tr-exp-provider-note">{status.note}</p>}
 
@@ -72,6 +73,7 @@ export default function ExperimentalTranslation({ query, direction }: { query: s
         <div className={`tr-exp-card${loading ? " is-pending" : ""}`} aria-busy={loading}>
           <div className="tr-exp-head">
             <span className="tr-chip tr-chip-experimental">Experimental</span>
+            <span className="tr-chip tr-chip-unverified">Unreviewed</span>
             <span className="tr-side-label tr-exp-title">Machine translation · {shown.target.name}</span>
           </div>
           {loading && <p className="tr-exp-loading" role="status">Translating…</p>}

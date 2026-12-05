@@ -13,32 +13,23 @@ import ExperimentalTranslation from "@/components/ExperimentalTranslation";
 import SpellingSuggestions from "@/components/SpellingSuggestions";
 import {
   type Direction,
+  isCurrentLookup,
+  languageOptions,
   languages,
+  matchProvenance,
   orientPair,
   reverseDirection,
+  selectLanguage,
   swapState,
   translateHref,
 } from "@/lib/translate";
 
 const MAX_LENGTH = 500;
 const VISIBLE_ALTERNATES = 5;
-// English starters only: Siamsil never shows Zomi it does not hold, so Zomi → English has none.
+// English starters always use English → Zomi; no fabricated Zomi starter text.
 const EXAMPLES = ["water", "thank you", "good morning", "family", "school"];
-const LANG_ATTR = { en: "en", ctd: "ctd" } as const;
 // Zomi input only: phones already complete English, and nothing completes Zomi.
 const completeZomi = (prefix: string) => suggestZomiWords(prefix).then((data) => data.words.map((item) => item.word));
-
-const SOURCE_LABEL: Record<string, string> = {
-  dictionary: "Dictionary",
-  daily_use: "Teacher-reviewed phrase",
-  translation_pair: "Workbook pair",
-  bible: "Bible",
-  parallel_corpus: "Corpus example",
-};
-
-function sourceLabel(match: TranslateMatch) {
-  return SOURCE_LABEL[match.source] ?? match.label ?? match.source;
-}
 
 function IconCopy() {
   return (
@@ -62,12 +53,10 @@ function IconClose() {
   );
 }
 
-function StatusChip({ match }: { match: TranslateMatch }) {
-  // A Bible verse is published text, not a reviewed or unreviewed Siamsil translation.
-  if (match.source === "bible") return null;
-  return match.verified
-    ? <span className="tr-chip tr-chip-verified">Verified</span>
-    : <span className="tr-chip tr-chip-unverified">Unverified</span>;
+function MatchBadges({ match }: { match: TranslateMatch }) {
+  const { source, status } = matchProvenance(match);
+  const statusClass = status === "Verified" ? "tr-chip-verified" : status === "Published text" ? "" : "tr-chip-unverified";
+  return <><span className="tr-chip">{source}</span><span className={`tr-chip ${statusClass}`}>{status}</span></>;
 }
 
 export default function TranslateClient({
@@ -100,14 +89,17 @@ export default function TranslateClient({
     if (query) pushHistory("translate", query);
   }, [query]);
 
-  const primary = initialResults[0] ?? null;
+  const currentLookup = isCurrentLookup(text, selected, query, direction);
+  const showLookup = currentLookup && !pending;
+  const primary = showLookup ? initialResults[0] ?? null : null;
   const shown = languages(direction);
   const chosen = languages(selected);
   const primarySides = primary ? orientPair(primary, direction) : null;
-  const alternates = initialResults.slice(1);
+  const alternates = showLookup ? initialResults.slice(1) : [];
   const shownAlternates = showAll ? alternates : alternates.slice(0, VISIBLE_ALTERNATES);
 
   function submit(next: string, nextDirection: Direction = selected) {
+    if (pending || next.length > MAX_LENGTH) return;
     startTransition(() => {
       router.push(translateHref(next, nextDirection));
     });
@@ -122,6 +114,14 @@ export default function TranslateClient({
     submit(next.text, next.direction);
   }
 
+  function pickLanguage(side: "source" | "target", code: string) {
+    const next = selectLanguage(selected, side, code);
+    if (next !== selected) {
+      setSelected(next);
+      setCopied(false);
+    }
+  }
+
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
@@ -133,49 +133,64 @@ export default function TranslateClient({
   }
 
   return (
-    <div className="tr-root">
-      <header className="tr-header">
+    <div className="tr-root tr-workbench-page">
+      <header className="tr-workbench-heading">
+        <p className="tr-workbench-kicker">SIAMSIL LANGUAGE TOOLS</p>
         <h1 className="font-playfair tr-h1">Zomi Translate</h1>
-        <div className="tr-langs tr-langs-switch" role="group" aria-label="Translation direction">
-          <span className="tr-lang" data-testid="source-language">{chosen.source.name}</span>
+        <p>Look up stored translations, with source and review status.</p>
+      </header>
+
+      <div className="tr-body tr-workbench-body">
+        <form className="tr-workbench" onSubmit={(event) => { event.preventDefault(); submit(text); }}>
+        <div className="tr-language-bar" role="group" aria-label="Translation direction">
+          <div className="tr-language-picker">
+            <label htmlFor="tr-source-language">Source language</label>
+            <select id="tr-source-language" data-testid="source-language" value={chosen.source.code} onChange={event => pickLanguage("source", event.target.value)} disabled={pending}>
+              {languageOptions("source").map(lang => <option key={lang.code} value={lang.code}>{lang.pickerName}</option>)}
+            </select>
+            <div className="tr-language-pills" role="group" aria-label="Quick source choices">{languageOptions("source").map(lang => <button key={lang.code} type="button" aria-pressed={chosen.source.code === lang.code} className="tr-language-pill" onClick={() => pickLanguage("source", lang.code)} disabled={pending}>{lang.name}</button>)}</div>
+          </div>
           <button
             type="button"
             className="tr-swap"
             onClick={swap}
             aria-label={`Swap languages. Now ${chosen.source.name} to ${chosen.target.name}`}
             title="Swap languages"
+            disabled={pending || reverseDirection(selected) === selected}
           >
             <IconSwap />
           </button>
-          <span className="tr-lang" data-testid="target-language">{chosen.target.name}</span>
+          <div className="tr-language-picker">
+            <label htmlFor="tr-target-language">Target language</label>
+            <select id="tr-target-language" data-testid="target-language" value={chosen.target.code} onChange={event => pickLanguage("target", event.target.value)} disabled={pending}>
+              {languageOptions("target").map(lang => <option key={lang.code} value={lang.code}>{lang.pickerName}</option>)}
+            </select>
+            <div className="tr-language-pills" role="group" aria-label="Quick target choices">{languageOptions("target").map(lang => <button key={lang.code} type="button" aria-pressed={chosen.target.code === lang.code} className="tr-language-pill" onClick={() => pickLanguage("target", lang.code)} disabled={pending}>{lang.name}</button>)}</div>
+          </div>
         </div>
-
-        <form
-          className="tr-input-card"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit(text);
-          }}
-        >
+        <div className="tr-workbench-panels">
+          <section className="tr-source-panel" aria-label={`${chosen.source.name} source text`}>
+          <label className="tr-panel-label" htmlFor="tr-source-input">Enter {chosen.source.name} text</label>
           <textarea
+            id="tr-source-input"
             ref={inputRef}
             className="tr-input"
             value={text}
             maxLength={MAX_LENGTH}
-            rows={3}
+            rows={5}
+            readOnly={pending}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey) {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault();
-                submit(text);
+                if (text.trim() && !pending) submit(text);
               }
             }}
             placeholder={`Type ${chosen.source.name}…`}
             aria-label={`${chosen.source.name} text to look up`}
-            lang={LANG_ATTR[chosen.source.code]}
-            autoFocus={!query}
+            lang={chosen.source.code}
           />
-          {completions.length > 0 && (
+          {!pending && completions.length > 0 && (
             <div className="tr-completions" role="group" aria-label="Complete the Zomi word">
               {completions.map((word) => (
                 <button
@@ -193,89 +208,53 @@ export default function TranslateClient({
               ))}
             </div>
           )}
-          {zomiInput && <SpellingSuggestions value={text} onChange={setText} />}
+          {zomiInput && !pending && <SpellingSuggestions value={text} onChange={setText} />}
           <div className="tr-input-bar">
-            <span className="tr-count">{text.length}/{MAX_LENGTH}</span>
+            <span className="tr-count" aria-live="polite">{text.length}/{MAX_LENGTH} characters</span>
             {text && (
-              <button type="button" className="tr-clear" onClick={() => { setText(""); submit(""); }} aria-label="Clear">
-                <IconClose />
+              <button type="button" className="tr-clear" onClick={() => { setText(""); submit(""); inputRef.current?.focus(); }} aria-label="Clear text and translation" disabled={pending}>
+                <IconClose /> <span>Clear</span>
               </button>
             )}
-            <button type="submit" className="tr-submit" disabled={!text.trim() || pending}>
+            <button type="submit" className="tr-submit" disabled={!text.trim() || text.length > MAX_LENGTH || pending}>
               {pending ? "Looking up…" : "Translate"}
             </button>
           </div>
+          {text.length > MAX_LENGTH && <p className="tr-workbench-warning" role="status">Shorten the text to {MAX_LENGTH} characters before looking it up.</p>}
+          </section>
+          <section className="tr-output-panel" aria-label={`${chosen.target.name} translation output`} aria-live="polite" aria-busy={pending}>
+            <div className="tr-panel-label">{chosen.target.name} · Stored match</div>
+            {pending ? <p className="tr-output-placeholder" role="status">Looking up {chosen.source.name} → {chosen.target.name}…</p> :
+              showLookup && error ? <div className="tr-error" role="alert">{error}{" "}<button type="button" className="tr-retry" onClick={() => startTransition(() => router.refresh())}>Try again</button></div> :
+              primary && primarySides ? <>
+                <p className="tr-output-text" lang={shown.target.code}>{primarySides.target}</p>
+                <p className="tr-matched-source"><strong>Matched source:</strong> <span lang={shown.source.code}>{primarySides.source}</span></p>
+                <div className="tr-output-provenance"><MatchBadges match={primary} />{primary.label && primary.source === "bible" && <span className="tr-match-note">{primary.label}</span>}{primary.reference && <span className="tr-reference">{primary.reference}</span>}</div>
+                <div className="tr-output-actions"><button type="button" className="tr-action" onClick={() => copy(primarySides.target)}><IconCopy /> {copied ? "Copied" : `Copy ${shown.target.name}`}</button></div>
+              </> : showLookup ? <div className="tr-output-empty"><p className="tr-empty-title">No stored match</p><p className="tr-empty-text">Try a single word, check spelling, or search the dictionary.</p><div className="tr-empty-links"><Link className="tr-link" href={translateHref(query, reverseDirection(direction))}>Reverse lookup →</Link><Link className="tr-link" href={`/zomidictionary?q=${encodeURIComponent(query)}&dir=${direction}`}>Search dictionary →</Link></div></div> :
+              <p className="tr-output-placeholder">{text.trim() ? "Select Translate to look up this text." : "Your stored translation matches will appear here."}</p>}
+          </section>
+        </div>
         </form>
-      </header>
-
-      <div className="tr-body">
         <div className="tr-notice">
           <IconInfo />
           <p>
-            The matches below are translations Siamsil already has; it never makes one up.
-            Corpus examples are machine-translated; only those marked Verified were approved by Zomi reviewers.
-            Machine translation, when you turn it on, is labelled experimental and kept separate.
+            Stored matches retain their source and review status. Corpus examples are machine-translated; unreviewed matches are not verified. Bible matches are published text. Experimental generation is opt-in and shown separately. <Link href="/resources">Source information →</Link>
           </p>
         </div>
 
-        {pending && <p className="tr-loading" role="status">Looking up {chosen.source.name} → {chosen.target.name}…</p>}
-
-        {error && (
-          <div className="tr-error" role="alert">
-            {error}{" "}
-            <button type="button" className="tr-retry" onClick={() => startTransition(() => router.refresh())}>
-              Try again
-            </button>
+        <div className="tr-workbench-starters">
+          <div className="word-section-label">{selected === "ctd-en" ? "Try English → Zomi" : "Try"}</div>
+          <div className="tr-suggestions">
+            {EXAMPLES.map((item) => <button key={item} type="button" className="tr-suggestion" disabled={pending} onClick={() => { setSelected("en-ctd"); setText(item); submit(item, "en-ctd"); }}>{item}</button>)}
           </div>
-        )}
+          {recent.length > 0 && <>
+            <div className="word-section-label">Recent</div>
+            <div className="tr-suggestions">{recent.map((item) => <button key={item} type="button" className="tr-suggestion" disabled={pending} onClick={() => { setText(item); submit(item); }}>{item}</button>)}</div>
+          </>}
+        </div>
 
-        {primary && primarySides && (
-          <section
-            className={`tr-result${pending ? " is-pending" : ""}`}
-            aria-label={`Best match, ${shown.source.name} to ${shown.target.name}`}
-            aria-busy={pending}
-            data-direction={direction}
-          >
-            {/* Source first, then the translation (the highlighted side), whichever the languages. */}
-            <div className="tr-result-side">
-              <div className="tr-side-label">{shown.source.name}</div>
-              <p className="tr-result-en" lang={LANG_ATTR[shown.source.code]}>{primarySides.source}</p>
-            </div>
-            <div className="tr-result-side tr-result-zomi-side">
-              <div className="tr-side-label">{shown.target.name}</div>
-              <p className="font-playfair tr-result-zomi" lang={LANG_ATTR[shown.target.code]}>{primarySides.target}</p>
-              {primary.reference && <p className="tr-reference">{primary.reference}</p>}
-            </div>
-            <div className="tr-result-meta">
-              <span className="tr-chip">{sourceLabel(primary)}</span>
-              <StatusChip match={primary} />
-              <div className="tr-actions">
-                <button type="button" className="tr-action" onClick={() => copy(primarySides.target)}>
-                  <IconCopy /> {copied ? "Copied" : `Copy ${shown.target.name}`}
-                </button>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {!error && query && !primary && (
-          <div className={`tr-empty${pending ? " is-pending" : ""}`}>
-            <p className="font-playfair tr-empty-title">
-              No stored {shown.source.name} → {shown.target.name} match for &ldquo;{query}&rdquo;
-            </p>
-            <p className="tr-empty-text">Try a single word, check the spelling, or search the dictionary.</p>
-            <p className="tr-empty-links">
-              <Link className="tr-link" href={translateHref(query, reverseDirection(direction))}>
-                Look it up {shown.target.name} → {shown.source.name} instead →
-              </Link>
-              <Link className="tr-link" href={`/zomidictionary?q=${encodeURIComponent(query)}&dir=${direction}`}>
-                Search the dictionary →
-              </Link>
-            </p>
-          </div>
-        )}
-
-        {query && <ExperimentalTranslation query={query} direction={direction} />}
+        {showLookup && <ExperimentalTranslation query={query} direction={direction} />}
 
         {alternates.length > 0 && (
           <section aria-label="Other matches">
@@ -286,11 +265,11 @@ export default function TranslateClient({
                 return (
                 <li key={`${match.source}-${match.id ?? index}`} className="tr-alt">
                   <div className="tr-alt-chips">
-                    <span className="tr-chip">{sourceLabel(match)}</span>
-                    <StatusChip match={match} />
+                    <MatchBadges match={match} />
                   </div>
-                  <p className="tr-alt-en" lang={LANG_ATTR[shown.source.code]}>{sides.source}</p>
-                  <p className="tr-alt-zomi" lang={LANG_ATTR[shown.target.code]}>{sides.target}</p>
+                  <p className="tr-alt-en" lang={shown.source.code}>{sides.source}</p>
+                  <p className="tr-alt-zomi" lang={shown.target.code}>{sides.target}</p>
+                  {match.label && match.source === "bible" && <p className="tr-reference">{match.label}</p>}
                   {match.reference && <p className="tr-reference">{match.reference}</p>}
                 </li>
                 );
@@ -304,34 +283,6 @@ export default function TranslateClient({
           </section>
         )}
 
-        {!query && (
-          <div className="tr-start">
-            <p className="font-playfair tr-empty-title">Look up {chosen.source.name} → {chosen.target.name}</p>
-            <p className="tr-empty-text">
-              Results come from the dictionary, teacher-reviewed phrases, the Bible, then corpus examples.
-            </p>
-            {recent.length > 0 && (
-              <>
-                <div className="word-section-label">Recent</div>
-                <div className="tr-suggestions">
-                  {recent.map((item) => (
-                    <button key={item} type="button" className="tr-suggestion" onClick={() => { setText(item); submit(item); }}>{item}</button>
-                  ))}
-                </div>
-              </>
-            )}
-            {selected === "en-ctd" && (
-              <>
-                <div className="word-section-label">Try</div>
-                <div className="tr-suggestions">
-                  {EXAMPLES.map((item) => (
-                    <button key={item} type="button" className="tr-suggestion" onClick={() => { setText(item); submit(item); }}>{item}</button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        )}
       </div>
       <div className="screen-pad" />
     </div>
