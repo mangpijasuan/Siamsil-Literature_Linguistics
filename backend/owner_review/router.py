@@ -16,10 +16,16 @@ from identity.dependencies import require_owner
 from identity.schemas import AuthenticatedUser
 from owner_review import cursor
 from owner_review.queries import FILTER_FIELDS, MAX_LIMIT, OwnerQueries, normalise_query
-from owner_review.schemas import EntryDetail, HistoryItem, SenseDetail, SenseHistory, SensePage, SearchRequest, Summary
+from dictionary.review_repository import DictionaryReviewRepository
+from owner_review import writes
+from owner_review.schemas import (
+    DecisionRequest, EntryDetail, EntryEditRequest, HistoryItem, SenseDetail, SenseEditRequest, SenseHistory, SensePage,
+    SearchRequest, Summary, WriteResult,
+)
 from settings import get_settings
 
 ID = re.compile(r"^(ZD|ZS|ZE)-[0-9]{6,}$")
+MAX_BODY = 262_144
 LIST_PARAMS = frozenset({*FILTER_FIELDS, "limit", "cursor"})
 
 router = APIRouter(prefix="/owner/dictionary", tags=["owner"], dependencies=[Depends(require_owner)], include_in_schema=False)
@@ -125,3 +131,122 @@ def entry_detail(entry_id: str, session: Session = Depends(get_session)):
     if found is None:
         raise HTTPException(status_code=404, detail="Not found.")
     return found
+
+
+# ---------------------------------------------------------------------- writes (RC-3)
+
+
+def get_writer() -> writes.Writer:
+    return writes.Writer()
+
+
+def write_guard(request: Request) -> None:
+    """Write routes take no query parameters and a bounded body."""
+    if request.query_params:
+        raise HTTPException(status_code=422, detail="The request contains an unsupported parameter.")
+    length = request.headers.get("content-length")
+    if length is not None and (not length.isdigit() or int(length) > MAX_BODY):
+        raise HTTPException(status_code=413, detail="The request is too large.")
+
+
+def _repo(session: Session) -> DictionaryReviewRepository:
+    return DictionaryReviewRepository(session, owner_code=get_settings().owner_roster_code)
+
+
+def _conflict_state(writer: writes.Writer, sense_id: str | None):
+    """The sense's current version and hash, for the owner to resolve a conflict against (no text)."""
+    if sense_id is None:
+        return None
+    try:
+        with writer.transaction() as session:
+            state = _repo(session).state(sense_id)
+        return {"current_row_version": state.row_version, "current_content_hash": state.content_hash,
+                "current_status": state.status, "current_review_status": state.review_status}
+    except Exception:  # the conflict is reported without it
+        return None
+
+
+def _entry_version(writer: writes.Writer, entry_id: str):
+    try:
+        with writer.transaction() as session:
+            found = OwnerQueries(session).entry(entry_id)
+        return {"current_row_version": found["row_version"]} if found else None
+    except Exception:
+        return None
+
+
+@router.post("/senses/{sense_id}/decision", response_model=WriteResult, dependencies=[Depends(write_guard)])
+def decide_sense(sense_id: str, body: DecisionRequest, request: Request,
+                 user: AuthenticatedUser = Depends(require_owner), writer: writes.Writer = Depends(get_writer)):
+    _id(sense_id)
+    payload = body.model_dump(exclude={"idempotency_key"})
+    try:
+        with writer.transaction() as session:
+            repo = _repo(session)
+
+            def perform():
+                repo.decide_sense(
+                    sense_id, body.action, expected_row_version=body.expected_row_version,
+                    expected_content_hash=body.expected_content_hash, reason=body.reason,
+                    actor_user_id=user.user_id, request_id=request.state.request_id)
+                return writes.sense_outcome(repo, sense_id, action=body.action)
+
+            outcome, replayed = writes.run_once(
+                session, key=body.idempotency_key, user_id=user.user_id, action=body.action, target_id=sense_id,
+                payload=payload, perform=perform)
+            detail = OwnerQueries(session).sense(sense_id)
+        return WriteResult(replayed=replayed, outcome=outcome, sense=detail)
+    except writes.WRITE_ERRORS as error:
+        return writes.error_response(request, error, _conflict_state(writer, sense_id))
+
+
+@router.post("/senses/{sense_id}/edit", response_model=WriteResult, dependencies=[Depends(write_guard)])
+def edit_sense(sense_id: str, body: SenseEditRequest, request: Request,
+               user: AuthenticatedUser = Depends(require_owner), writer: writes.Writer = Depends(get_writer)):
+    _id(sense_id)
+    payload = body.model_dump(exclude={"idempotency_key"})
+    try:
+        with writer.transaction() as session:
+            repo = _repo(session)
+
+            def perform():
+                revision = repo.edit_sense(
+                    sense_id, body.changes, expected_row_version=body.expected_row_version,
+                    expected_content_hash=body.expected_content_hash, reason=body.reason,
+                    actor_user_id=user.user_id, request_id=request.state.request_id)
+                return writes.sense_outcome(repo, sense_id, action="edit_sense", revision_no=revision.revision_no,
+                                            changed_fields=revision.changed_fields)
+
+            outcome, replayed = writes.run_once(
+                session, key=body.idempotency_key, user_id=user.user_id, action="edit_sense", target_id=sense_id,
+                payload=payload, perform=perform)
+            detail = OwnerQueries(session).sense(sense_id)
+        return WriteResult(replayed=replayed, outcome=outcome, sense=detail)
+    except writes.WRITE_ERRORS as error:
+        return writes.error_response(request, error, _conflict_state(writer, sense_id))
+
+
+@router.post("/entries/{entry_id}/edit", response_model=WriteResult, dependencies=[Depends(write_guard)])
+def edit_entry(entry_id: str, body: EntryEditRequest, request: Request,
+               user: AuthenticatedUser = Depends(require_owner), writer: writes.Writer = Depends(get_writer)):
+    _id(entry_id)
+    payload = body.model_dump(exclude={"idempotency_key"})
+    try:
+        with writer.transaction() as session:
+            repo = _repo(session)
+
+            def perform():
+                revision = repo.edit_entry(
+                    entry_id, body.changes, expected_row_version=body.expected_row_version, reason=body.reason,
+                    actor_user_id=user.user_id, request_id=request.state.request_id)
+                return {"entry_id": entry_id, "action": "edit_entry", "revision_no": revision.revision_no,
+                        "changed_fields": revision.changed_fields,
+                        "row_version": OwnerQueries(session).entry(entry_id)["row_version"]}
+
+            outcome, replayed = writes.run_once(
+                session, key=body.idempotency_key, user_id=user.user_id, action="edit_entry", target_id=entry_id,
+                payload=payload, perform=perform)
+            detail = OwnerQueries(session).entry(entry_id)
+        return WriteResult(replayed=replayed, outcome=outcome, entry=detail)
+    except writes.WRITE_ERRORS as error:
+        return writes.error_response(request, error, _entry_version(writer, entry_id))

@@ -1,6 +1,6 @@
 # Owner Review Center — operations checklist (RC-2)
 
-Status: backend read-only API only. No UI, no deployment, no real data. Read `docs/SZSD_OWNER_REVIEW_CENTER_V1.md` first
+Status: backend API (read-only RC-2, owner writes RC-3). No UI, no deployment, no real data. Read `docs/SZSD_OWNER_REVIEW_CENTER_V1.md` first
 (sections 6, 7, 16 and 19). This checklist must be complete before any real dictionary text is loaded (RC-7).
 
 ## 1. Switching it on (private server only)
@@ -45,8 +45,16 @@ Bound parameters appear in PostgreSQL's own log when statements are logged. For 
 - Encrypted backups; the decision tables are append-only and hold the owner's history. A backup is not a substitute for
   the JSON-lines export (`backend/scripts/dictionary_review_records.py export`), which belongs in the private data repo.
 
+## 3a. Writes (RC-3)
+
+Owner writes record decisions, revisions and an idempotency record (`owner_actions`) in PostgreSQL. All are append-only,
+so back them up with the decision tables and export the decision histories regularly. Nothing writes the decisions files
+while the Review Center is in use (decision D2): the files are exports of the database. Request bodies carry the owner's
+reason and edited text, so the proxy must not log them (section 2).
+
 ## 4. Downgrade warning
 
+Migration 0009 downgrade drops `owner_actions` (replay outcomes only; a retried request would no longer be recognised).
 Migration 0008 downgrade removes the trigram indexes and **deletes the owner role row** (it is bound again at the next
 owner sign-in). Migration 0007 downgrade drops the decision tables. Export both histories and take a backup first.
 
