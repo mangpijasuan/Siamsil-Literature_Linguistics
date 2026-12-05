@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -35,8 +36,10 @@ from models import (
     DictionarySense,
     ReviewImport,
 )
-from models.dictionary import REVIEW_STATUSES, SENSE_STATUSES
+from models.dictionary import ENTRY_TYPES, REVIEW_STATUSES, SENSE_STATUSES
 from models.dictionary_review import STREAM_OF_KIND, STREAMS
+from dictionary import decision_machine
+from dictionary.repository import match_key
 from reviews.repository import canonical, record_ids
 
 OWNER_SOLE = "owner_sole"
@@ -137,6 +140,40 @@ def zomi_text(snapshot: Mapping[str, Any]) -> str:
     return " | ".join(part for part in (equivalents, snapshot["sense"]["explanation_ctd"]) if part)
 
 
+def shown_digest(zomi: str) -> str:
+    """dictionary_reviews.shown_digest: fingerprint of the Zomi a reviewer saw, whitespace-normalised."""
+    return hashlib.sha1(" ".join(zomi.split()).encode("utf-8")).hexdigest()
+
+
+def approval_currency(snapshot: dict[str, Any], records: list[DictionaryReviewRecord]) -> str:
+    """none | current | stale | unrecorded: does the latest approval still rest on the text as stored now?
+
+    A web approval is current when the content hash it was written against equals the current hash. An imported
+    approval (no hash) is judged by the digest of the Zomi its paired review showed, as dictionary_review does."""
+    approvals = [r for r in records if r.kind == "approval"]
+    if not approvals or approvals[-1].record.get("decision") != "approve":
+        return "none"
+    latest = approvals[-1]
+    if latest.content_hash:
+        return "current" if latest.content_hash == content_hash(snapshot) else "stale"
+    reviews = [r for r in records if r.kind == "review" and r.position < latest.position]
+    if not reviews or not reviews[-1].record.get("shown"):
+        return "unrecorded"
+    return "current" if reviews[-1].record["shown"] == shown_digest(zomi_text(snapshot)) else "stale"
+
+
+class IllegalTransition(ReviewError):
+    """The decision is not allowed from the sense's current state."""
+
+
+class HeadwordCollision(ReviewError):
+    """Another entry already has this headword and part of speech (decision D10: refuse, never merge)."""
+
+    def __init__(self, entry_id: str) -> None:
+        super().__init__("another entry already has this headword and part of speech")
+        self.entry_id = entry_id
+
+
 def _same_text(a: Any, b: Any) -> bool:
     return " ".join(str(a).split()) == " ".join(str(b).split())
 
@@ -191,7 +228,8 @@ def _clean(value: Any, field: str, *, required: bool = False) -> str | None:
         raise InvalidChange(f"{field} must be text")
     if "\x00" in value or len(value) > MAX_TEXT:
         raise InvalidChange(f"{field} is not valid text")
-    value = value.strip()
+    # Owner text is stored in Unicode NFC, so visually identical input gives the same content hash (section 19.6).
+    value = unicodedata.normalize("NFC", value).strip()
     if required and not value:
         raise InvalidChange(f"{field} is required")
     return value or None
@@ -213,26 +251,50 @@ class DictionaryReviewRepository:
         return self._snapshot_of(sense)
 
     def _snapshot_of(self, sense: DictionarySense) -> dict[str, Any]:
-        entry = self.session.get(DictionaryEntry, sense.entry_id)
-        equivalents = self.session.execute(
-            select(DictionaryEquivalent.language, DictionaryEquivalent.kind, DictionaryEquivalent.position,
-                   DictionaryEquivalent.text)
-            .where(DictionaryEquivalent.sense_id == sense.id)
-            .order_by(DictionaryEquivalent.language, DictionaryEquivalent.position)
+        return self.snapshots([sense.id])[sense.id]
+
+    def snapshots(self, sense_ids: list[str]) -> dict[str, dict[str, Any]]:
+        """The reviewed content of several senses, in three queries however many there are.
+
+        The one place a snapshot is built, so the hash of a listed row equals the hash a decision is written
+        against. Ids that do not exist are left out."""
+        if not sense_ids:
+            return {}
+        rows = self.session.execute(
+            select(DictionarySense, DictionaryEntry)
+            .join(DictionaryEntry, DictionaryEntry.id == DictionarySense.entry_id)
+            .where(DictionarySense.id.in_(sense_ids))
         ).all()
-        examples = self.session.execute(
-            select(DictionaryExample.kind, DictionaryExample.position, DictionaryExample.english, DictionaryExample.ctd)
-            .where(DictionaryExample.sense_id == sense.id)
-            .order_by(DictionaryExample.kind, DictionaryExample.position)
-        ).all()
+        equivalents: dict[str, list[dict[str, Any]]] = {}
+        for sense_id, language, kind, position, text in self.session.execute(
+            select(DictionaryEquivalent.sense_id, DictionaryEquivalent.language, DictionaryEquivalent.kind,
+                   DictionaryEquivalent.position, DictionaryEquivalent.text)
+            .where(DictionaryEquivalent.sense_id.in_(sense_ids))
+            .order_by(DictionaryEquivalent.sense_id, DictionaryEquivalent.language, DictionaryEquivalent.position)
+        ):
+            equivalents.setdefault(sense_id, []).append(
+                {"language": language, "kind": kind, "position": position, "text": text})
+        examples: dict[str, list[dict[str, Any]]] = {}
+        for sense_id, kind, position, english, ctd in self.session.execute(
+            select(DictionaryExample.sense_id, DictionaryExample.kind, DictionaryExample.position,
+                   DictionaryExample.english, DictionaryExample.ctd)
+            .where(DictionaryExample.sense_id.in_(sense_ids))
+            .order_by(DictionaryExample.sense_id, DictionaryExample.kind, DictionaryExample.position)
+        ):
+            examples.setdefault(sense_id, []).append(
+                {"kind": kind, "position": position, "english": english, "ctd": ctd})
         return {
-            "entry": {"headword": entry.headword, "part_of_speech": entry.part_of_speech, "entry_type": entry.entry_type},
-            "sense": {
-                "definition_en": sense.definition_en, "explanation_ctd": sense.explanation_ctd,
-                "usage_tier": sense.usage_tier, "domain": sense.domain, "sense_number": sense.sense_number,
-            },
-            "equivalents": [{"language": l, "kind": k, "position": p, "text": t} for l, k, p, t in equivalents],
-            "examples": [{"kind": k, "position": p, "english": e, "ctd": c} for k, p, e, c in examples],
+            sense.id: {
+                "entry": {"headword": entry.headword, "part_of_speech": entry.part_of_speech,
+                          "entry_type": entry.entry_type},
+                "sense": {
+                    "definition_en": sense.definition_en, "explanation_ctd": sense.explanation_ctd,
+                    "usage_tier": sense.usage_tier, "domain": sense.domain, "sense_number": sense.sense_number,
+                },
+                "equivalents": equivalents.get(sense.id, []),
+                "examples": examples.get(sense.id, []),
+            }
+            for sense, entry in rows
         }
 
     def state(self, sense_id: str) -> SenseState:
@@ -474,6 +536,159 @@ class DictionaryReviewRepository:
                                 "contract_record": contract}))
                 self.session.flush()
         return revision
+
+    # ------------------------------------------------------------------ decisions
+
+    def decide_sense(
+        self,
+        sense_id: str,
+        action: str,
+        *,
+        expected_row_version: int,
+        expected_content_hash: str,
+        reason: str | None = None,
+        actor_user_id: UUID | None = None,
+        request_id: str | None = None,
+        now: datetime | None = None,
+    ) -> list[int]:
+        """Approve, reject or defer a sense as the owner: the state machine, then the contract records, in one step.
+
+        An approval or rejection is the owner's `review` plus the owner's `approval`; a deferral is one `deferral`
+        record. The records, the sense's new states and one row-version bump are written together or not at all, against
+        the version and content the owner saw. Reject and defer need a reason."""
+        if action not in decision_machine.ACTIONS:
+            raise InvalidChange("a decision is approve, reject or defer")
+        clean_reason = _clean(reason, "reason", required=action in decision_machine.NEEDS_REASON)
+        stamp = utc_stamp(now)
+        with self._guard_locks():
+            self._lock()
+            sense = self._locked_sense(sense_id)
+            if sense.status == "published":
+                raise PublishedReadOnly("a published sense is read-only in the Review Center")
+            self._check_current(sense, expected_row_version, expected_content_hash)
+            snapshot = self._snapshot_of(sense)
+            if action == "approve" and not zomi_text(snapshot):
+                raise InvalidChange("a sense without Zomi cannot be approved")
+            history = list(self.session.scalars(
+                select(DictionaryReviewRecord).where(
+                    DictionaryReviewRecord.stream == "reviews", DictionaryReviewRecord.sense_id == sense_id,
+                    DictionaryReviewRecord.kind.in_(("review", "approval"))
+                ).order_by(DictionaryReviewRecord.position)))
+            try:
+                outcome = decision_machine.transition(
+                    action, sense.status, sense.review_status,
+                    approval_is_current=approval_currency(snapshot, history) == "current")
+            except decision_machine.IllegalTransition as error:
+                raise IllegalTransition(str(error)) from None
+        base = {"sense_id": sense_id, "recorded_at": stamp, "batch": "web"}
+        if action == "defer":
+            records = [{**base, "kind": "deferral", "approver": self.owner_code, "approved_on": stamp[:10],
+                        "reason": clean_reason, "approval": OWNER_SOLE, "notes": ""}]
+        else:
+            records = [
+                {**base, "kind": "review", "decision": "correct" if action == "approve" else "wrong",
+                 "shown": shown_digest(zomi_text(snapshot)), "reviewer": self.owner_code, "reviewed_on": stamp[:10],
+                 "notes": ""},
+                {**base, "kind": "approval", "decision": action, "approver": self.owner_code,
+                 "approved_on": stamp[:10], "approval": OWNER_SOLE, "notes": clean_reason or ""},
+            ]
+        return self.append_web_records(
+            records, expected_row_version=expected_row_version, expected_content_hash=expected_content_hash,
+            new_status=outcome.status, new_review_status=outcome.review_status,
+            actor_user_id=actor_user_id, request_id=request_id)
+
+    # ------------------------------------------------------------------ entry edits
+
+    def edit_entry(
+        self,
+        entry_id: str,
+        changes: Mapping[str, Any],
+        *,
+        expected_row_version: int,
+        reason: str | None = None,
+        actor_user_id: UUID | None = None,
+        request_id: str | None = None,
+    ) -> DictionaryRevision:
+        """Change an entry's headword, part of speech or type. Never merges or deletes (decision D10).
+
+        If another entry already has the resulting headword and part of speech the edit is refused with
+        HeadwordCollision naming that entry; the owner decides what to do about it outside this tool. The entry's senses
+        keep their states, but their content hash covers the entry fields, so their approvals become stale. An entry
+        with a published sense, or itself published or merged, is read-only."""
+        allowed = ("headword", "part_of_speech", "entry_type")
+        unknown = [name for name in changes if name not in allowed]
+        if unknown:
+            raise InvalidChange(f"{len(unknown)} field(s) cannot be edited; the editable fields are {', '.join(allowed)}")
+        if not changes:
+            raise InvalidChange("nothing to change")
+        plan: dict[str, Any] = {}
+        if "headword" in changes:
+            plan["headword"] = _clean(changes["headword"], "headword", required=True)
+        if "part_of_speech" in changes:
+            pos = _clean(changes["part_of_speech"], "part_of_speech")
+            if pos is not None and len(pos) > 16:
+                raise InvalidChange("part_of_speech is at most 16 characters")
+            plan["part_of_speech"] = pos
+        if "entry_type" in changes:
+            if changes["entry_type"] not in ENTRY_TYPES:
+                raise InvalidChange(f"entry_type is one of {', '.join(ENTRY_TYPES)}")
+            plan["entry_type"] = changes["entry_type"]
+        clean_reason = _clean(reason, "reason")
+
+        with self._guard_locks():
+            self._lock()
+            entry = self.session.scalars(
+                select(DictionaryEntry).where(DictionaryEntry.id == entry_id).with_for_update()
+                .execution_options(populate_existing=True)).first()
+            if entry is None:
+                raise UnknownTarget("no such entry")
+            if entry.status in ("published", "merged") or self.session.scalar(
+                    select(func.count()).select_from(DictionarySense).where(
+                        DictionarySense.entry_id == entry_id, DictionarySense.status == "published")):
+                raise PublishedReadOnly("a published or merged entry is read-only in the Review Center")
+            if entry.row_version != expected_row_version:
+                raise ReviewConflict("the entry changed since you opened it")
+            before = {f: getattr(entry, f) for f in plan}
+            fields = sorted(f for f in plan if plan[f] != before[f])
+            if not fields:
+                raise InvalidChange("the change does not alter the entry")
+            new = {"headword": plan.get("headword", entry.headword),
+                   "part_of_speech": plan["part_of_speech"] if "part_of_speech" in plan else entry.part_of_speech}
+            key, pos_key = match_key(new["headword"]), new["part_of_speech"] or ""
+            other = self.session.scalar(select(DictionaryEntry.id).where(
+                DictionaryEntry.match_key == key, DictionaryEntry.pos_key == pos_key, DictionaryEntry.id != entry_id))
+            if other is not None:
+                raise HeadwordCollision(other)
+            with self.session.begin_nested():
+                hash_before = self._entry_hash(entry)
+                for field in fields:
+                    setattr(entry, field, plan[field])
+                entry.match_key, entry.pos_key = key, pos_key
+                entry.row_version = entry.row_version + 1
+                entry.updated_at = func.now()
+                self.session.flush()
+                self.session.expire(entry)
+                hash_after = self._entry_hash(entry)
+                number = (self.session.scalar(
+                    select(func.coalesce(func.max(DictionaryRevision.revision_no), 0)).where(
+                        DictionaryRevision.target_type == "entry", DictionaryRevision.target_id == entry_id)) or 0) + 1
+                revision = DictionaryRevision(
+                    target_type="entry", target_id=entry_id, revision_no=number, changed_fields=fields,
+                    before={f: before[f] for f in fields}, after={f: plan[f] for f in fields},
+                    content_hash_before=hash_before, content_hash_after=hash_after, actor_code=self.owner_code,
+                    actor_user_id=actor_user_id, reason=clean_reason, request_id=request_id)
+                self.session.add(revision)
+                self.session.add(AuditEvent(
+                    actor_user_id=actor_user_id, action="dictionary.entry_edited", target_type="dictionary_entry",
+                    target_id=entry_id, request_id=request_id,
+                    event_data={"revision_no": number, "changed_fields": fields, "row_version": entry.row_version}))
+                self.session.flush()
+        return revision
+
+    @staticmethod
+    def _entry_hash(entry: DictionaryEntry) -> str:
+        return content_hash({"headword": entry.headword, "part_of_speech": entry.part_of_speech,
+                             "entry_type": entry.entry_type})
 
     # ------------------------------------------------------------------ internals
 

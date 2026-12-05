@@ -26,6 +26,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from models.base import Base
 
+ACTIONS = ("approve", "reject", "defer", "edit_sense", "edit_entry")
 RECORD_KINDS = ("review", "approval", "revision", "declined", "deferral")
 # The two existing decision files, each its own ordered history.
 STREAM_OF_KIND = {"review": "reviews", "approval": "reviews", "deferral": "reviews",
@@ -85,4 +86,26 @@ class DictionaryRevision(Base):
     actor_user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
     reason: Mapped[Optional[str]] = mapped_column(Text)
     request_id: Mapped[Optional[str]] = mapped_column(String(128))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class OwnerAction(Base):
+    """One completed owner write, kept so a repeated request does not write twice (design section 19.5).
+
+    `key` is the client's identifier for one user action. The payload is stored only as a hash, and `outcome` holds
+    identifiers, versions and hashes, never dictionary text. Append-only, like the decision tables."""
+
+    __tablename__ = "owner_actions"
+    __table_args__ = (
+        CheckConstraint("key ~ '^[A-Za-z0-9_-]{8,64}$'", name="ck_owner_actions_key"),
+        CheckConstraint("action IN ('approve', 'reject', 'defer', 'edit_sense', 'edit_entry')", name="ck_owner_actions_action"),
+        Index("ix_owner_actions_target", "target_id"),
+    )
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"))
+    action: Mapped[str] = mapped_column(String(16), nullable=False)
+    target_id: Mapped[str] = mapped_column(String(16), nullable=False)
+    payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    outcome: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
