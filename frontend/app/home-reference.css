@@ -1,0 +1,70 @@
+/* Editorial landing sections. New selectors are scoped to this page and share the global appearance tokens. */
+.sr-home .sr-reference-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-top: 24px; align-items: stretch; }
+html body .sr-home .sr-daily-card { display: flex; flex-direction: column; gap: 18px; padding: clamp(18px,2.5vw,30px); border-top: 3px solid var(--ds-gold); }
+.sr-home .sr-daily-heading { display: flex; align-items: center; gap: 12px; }
+.sr-home .sr-daily-icon, .sr-home .sr-rail-icon { display: grid; place-items: center; color: var(--ds-link); background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: 10px; width: 44px; height: 44px; flex: none; }
+.sr-home .sr-daily-icon svg, .sr-home .sr-rail-icon svg { stroke-width: 1.6; }
+html body .sr-home .sr-daily-heading h2 { margin: 4px 0 0; font-size: clamp(18px,2vw,24px); font-weight: 700; line-height: 1.25; }
+.sr-home .sr-daily-body { flex: 1 1 auto; display: grid; align-content: start; gap: 8px; border-top: 1px solid var(--ds-line); padding-top: 16px; min-width: 0; }
+.sr-home .sr-daily-label { font-size: 12px; font-weight: 600; margin: 0; }
+.sr-home .sr-daily-quote { margin: 0; padding-inline-start: 14px; border-inline-start: 2px solid var(--ds-gold); font: 500 clamp(18px,2vw,23px)/1.6 var(--font-playfair),Georgia,serif; color: var(--ds-ink); overflow-wrap: anywhere; }
+.sr-home .sr-daily-body .sr-word { color: var(--ds-ink); font-size: clamp(25px,3vw,35px); overflow-wrap: anywhere; }
+html body .sr-home .sr-daily-body .sr-word-meaning { font-size: 16px; line-height: 1.6; margin: 0; }
+.sr-home .sr-daily-empty { font-size: 14px; line-height: 1.6; }
+.sr-home .sr-daily-meta { display: grid; justify-items: start; gap: 10px; padding: 12px 14px; background: var(--ds-surface-2); border: 1px solid var(--ds-line); border-radius: 8px; }
+.sr-home .sr-daily-meta .sr-status { background: var(--ds-surface); }
+.sr-home .sr-daily-meta dl { margin: 0; font-size: 13px; line-height: 1.5; min-width: 0; }
+.sr-home .sr-daily-meta dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .045em; color: var(--ds-ink-3); }
+.sr-home .sr-daily-meta dd { margin: 2px 0 0; color: var(--ds-ink); overflow-wrap: anywhere; }
+.sr-home .sr-daily-link { display: flex; align-items: center; justify-content: space-between; min-height: 40px; border-top: 1px solid var(--ds-line); padding-top: 10px; color: var(--ds-link); font-size: 14px; font-weight: 650; }
+.sr-home .sr-daily-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.sr-home .sr-reference-resources { margin-top: 30px; }
+.sr-home .sr-reference-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.sr-home .sr-reference-kicker { color: var(--ds-gold-ink); font-size: 11px; letter-spacing: .11em; font-weight: 700; margin: 0 0 4px; }
+.sr-home .sr-reference-section-heading h2 { font-size: clamp(20px,2.4vw,27px); font-weight: 700; color: var(--ds-ink); margin: 0; }
+.sr-home .sr-reference-section-heading a { color: var(--ds-link); display: inline-flex; align-items: center; min-height: 36px; gap: 6px; font-size: 13px; font-weight: 600; }
+.sr-home .sr-resource-rail { list-style: none; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 12px; margin: 0; padding: 0; }
+.sr-home .sr-resource-rail li { min-width: 0; }
+.sr-home .sr-resource-rail a { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-rows: auto 1fr; align-items: start; gap: 10px; height: 100%; min-height: 132px; padding: 14px; border: 1px solid var(--ds-line); border-radius: 10px; background: var(--ds-surface); color: var(--ds-ink); }
+.sr-home .sr-resource-rail a:hover { border-color: var(--ds-gold); background: var(--ds-surface-2); }
+.sr-home .sr-rail-copy { grid-column: 1 / -1; display: grid; align-content: start; gap: 4px; overflow-wrap: anywhere; }
+.sr-home .sr-rail-copy strong { font-size: 14px; font-weight: 650; line-height: 1.4; }
+.sr-home .sr-rail-copy small { font-size: 12px; line-height: 1.5; color: var(--ds-ink-2); }
+.sr-home .sr-rail-arrow { color: var(--ds-link); align-self: center; }
+
+.sr-home .sr-about { margin-top: 28px; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); align-items: stretch; gap: 16px; }
+html body .sr-home .sr-about .sr-panel { padding: clamp(18px,2.5vw,28px); display: flex; flex-direction: column; }
+.sr-home .sr-about .sr-panel h2 { font-weight: 700; line-height: 1.3; }
+.sr-home .sr-account-note { font-size: 13px; line-height: 1.6; border-top: 1px solid var(--ds-line); padding-top: 14px; margin: 18px 0 0; }
+.sr-home .sr-free .sr-cta { align-self: start; }
+.sr-home .sr-trust-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-rows: 1fr; gap: 12px; list-style: none; margin: 0; padding: 0; flex: 1; }
+.sr-home .sr-trust-cards li { min-width: 0; padding: 14px; border: 1px solid var(--ds-line); border-inline-start: 3px solid var(--ds-gold); border-radius: 8px; background: var(--ds-surface-2); }
+.sr-home .sr-trust-index { font-size: 11px; font-weight: 700; color: var(--ds-gold-ink); letter-spacing: .06em; }
+.sr-home .sr-trust-cards h3 { font-size: 15px; line-height: 1.4; margin: 4px 0 6px; color: var(--ds-ink); font-weight: 700; }
+.sr-home .sr-trust-cards p { margin: 0; font-size: 13px; line-height: 1.55; }
+.sr-home .sr-about .sr-more { align-self: start; }
+
+html body .sr-home { padding-bottom: 0; }
+/* Home has no floating bottom navigation. Remove its reserved body space only here. */
+html body:has(.sr-home) { padding-bottom: 0; }
+html body .sr-home .sr-content { padding-bottom: clamp(26px,5vw,58px); }
+.sr-home .sr-footer { background: #183153; color: #fff; border-top: 3px solid #D4AF37; }
+.sr-home .sr-footer-inner { max-width: 1440px; margin: auto; padding: clamp(24px,4vw,48px) var(--st-gutter) 0; }
+.sr-home .sr-footer-grid { display: grid; grid-template-columns: minmax(0,1.6fr) repeat(3,minmax(0,1fr)); gap: clamp(20px,3vw,44px); }
+.sr-home .sr-footer-brand .brand-wordmark { --wm-h: 40px; max-width: 100%; object-fit: contain; object-position: left; }
+.sr-home .sr-footer-brand p { margin: 12px 0 0; color: #d5e1ef; font-size: 13px; line-height: 1.6; max-width: 390px; }
+.sr-home .sr-footer-language span { font-weight: 650; color: #fff; }
+.sr-home .sr-footer-language code { padding: 2px 6px; background: #0B1626; color: #fff; border-radius: 4px; }
+.sr-home .sr-footer-source { display: inline-flex; color: #f4ce65; font-weight: 600; font-size: 13px; margin-top: 12px; min-height: 32px; align-items: center; }
+.sr-home .sr-footer nav h2 { font-size: 14px; font-weight: 700; color: #fff; margin: 7px 0 8px; }
+.sr-home .sr-footer nav ul { list-style: none; margin: 0; padding: 0; }
+.sr-home .sr-footer nav a { color: #d5e1ef; display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; line-height: 1.45; }
+.sr-home .sr-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.sr-home .sr-footer a:focus-visible { outline: 3px solid #f4ce65; outline-offset: 3px; }
+.sr-home .sr-footer-account-note { color: #d5e1ef; font-size: 12px; line-height: 1.55; margin-top: 10px; }
+.sr-home .sr-footer-bottom { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 28px; padding-block: 16px max(16px,env(safe-area-inset-bottom)); border-top: 1px solid #627895; font-size: 12px; line-height: 1.6; color: #d5e1ef; }
+.sr-home .sr-footer-bottom p { margin: 0; }
+@media (max-width: 1000px) { .sr-home .sr-resource-rail { grid-template-columns: repeat(3,minmax(0,1fr)); } .sr-home .sr-footer-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } .sr-home .sr-footer-brand { grid-column: 1 / -1; } }
+@media (max-width: 767px) { .sr-home .sr-reference-grid, .sr-home .sr-about { grid-template-columns: 1fr; } .sr-home .sr-resource-rail { grid-template-columns: repeat(2,minmax(0,1fr)); } .sr-home .sr-footer-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 460px) { .sr-home .sr-resource-rail, .sr-home .sr-trust-cards { grid-template-columns: 1fr; } .sr-home .sr-resource-rail a { grid-template-columns: 44px minmax(0,1fr) 16px; grid-template-rows: auto; align-items: center; min-height: 72px; } .sr-home .sr-rail-copy { grid-column: 2; grid-row: 1; } .sr-home .sr-rail-arrow { grid-column: 3; grid-row: 1; } }
