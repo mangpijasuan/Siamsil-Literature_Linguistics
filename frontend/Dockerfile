@@ -1,4 +1,4 @@
-FROM node:22-slim
+FROM node:26-slim
 
 WORKDIR /app
 # Run as the unprivileged "node" user that ships with the image, not root.
