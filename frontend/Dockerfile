@@ -9,8 +9,13 @@ COPY --chown=node:node package*.json ./
 RUN npm ci
 
 COPY --chown=node:node . .
+# Client and next.config rewrites are resolved at build time; bake production URLs in Coolify/compose.
 ARG NEXT_PUBLIC_API_URL=http://localhost:8001
+ARG SIAMSIL_API_URL=${NEXT_PUBLIC_API_URL}
+ARG SIAMSIL_SITE_URL=
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV SIAMSIL_API_URL=${SIAMSIL_API_URL}
+ENV SIAMSIL_SITE_URL=${SIAMSIL_SITE_URL}
 RUN npm run build
 
 EXPOSE 3002
