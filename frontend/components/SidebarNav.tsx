@@ -51,7 +51,7 @@ const NAV_GROUPS: Array<{ title: string; tabs: NavTab[] }> = [
     title: "Learn",
     tabs: [
       { href: "/learning", Icon: IconAcademic, glyph: "learn", label: "Learn", short: "Learn", hint: "Grammar & phrases" },
-      { href: "/chat", Icon: IconAI, glyph: "ai", label: "Siamsil Intelligence", short: "SI", hint: "Retrieval assistant" },
+      { href: "/chat", Icon: IconAI, glyph: "ai", label: "Intelligence", short: "SI", hint: "Siamsil Intelligence — retrieval assistant" },
     ],
   },
 ];
@@ -65,7 +65,7 @@ const ABOUT_TABS: NavTab[] = [
   { href: "/about", Icon: IconInfo, glyph: "about", label: "About", short: "About", hint: "What Siamsil is" },
   { href: "/help", Icon: IconHelp, glyph: "help", label: "Help", short: "Help", hint: "Using Siamsil" },
 ];
-const PROFILE_TAB: NavTab = { href: "/workspace", Icon: IconUser, glyph: "profile", label: "Workspace", short: "Workspace", hint: "Saved words, history & progress" };
+const PROFILE_TAB: NavTab = { href: "/workspace", Icon: IconUser, glyph: "profile", label: "Workspace", short: "Workspace", hint: "Local saved words, progress & appearance" };
 
 const SIDEBAR_KEY = "siamsil-sidebar-collapsed";
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -238,13 +238,15 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
             <BrandWordmark />
           </Link>
 
-          <form action="/zomidictionary" method="GET" className="shell-topbar-search" role="search">
-            <IconSearch size={17} />
-            <input name="q" type="search" placeholder="Search the dictionary…" aria-label="Search the dictionary" className="shell-topbar-search-input" />
-          </form>
-          <Link href="/zomidictionary" className="shell-topbar-search-btn" aria-label="Search the dictionary">
-            <IconSearch size={18} />
-          </Link>
+          {pathname === "/zomidictionary" ? (
+            <button type="button" className="shell-topbar-search-btn" aria-label="Focus dictionary search" onClick={() => document.getElementById("dictionary-query")?.focus()}><IconSearch size={18} /></button>
+          ) : <>
+            <form action="/zomidictionary" method="GET" className="shell-topbar-search" role="search">
+              <IconSearch size={17} />
+              <input name="q" type="search" placeholder="Search the dictionary…" aria-label="Search the dictionary" className="shell-topbar-search-input" />
+            </form>
+            <Link href="/zomidictionary" className="shell-topbar-search-btn" aria-label="Search the dictionary"><IconSearch size={18} /></Link>
+          </>}
           <div className="shell-account-actions">
             <Link href="/signin">Sign in</Link>
             <Link href="/signup" className="shell-signup">Sign up</Link>
