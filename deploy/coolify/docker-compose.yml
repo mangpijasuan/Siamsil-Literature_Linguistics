@@ -1,5 +1,6 @@
 # Siamsil full stack for Coolify: Traefik (Coolify) -> web + api -> postgres.
 # Coolify terminates TLS and routes by domain; do not add Caddy here (ports 80/443 conflict).
+# Do not declare Coolify's proxy network here — Coolify attaches it when domains are set.
 # Local smoke: from this folder, `docker compose --env-file .env up -d --build`
 # Production: point Coolify at this compose file (or the git repo + this path).
 services:
@@ -18,8 +19,6 @@ services:
       retries: 10
     volumes:
       - siamsil_postgres:/var/lib/postgresql/data
-    networks:
-      - siamsil
     # No ports: only containers on this network reach the database.
 
   api:
@@ -64,10 +63,6 @@ services:
       start_period: 600s
     expose:
       - "8000"
-    networks:
-      - siamsil
-      # Join Coolify's proxy network so Traefik can reach this service (same as web).
-      - coolify
     # In Coolify, assign domain api.siamsil.org to this service (port 8000).
 
   web:
@@ -88,20 +83,10 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    # So Coolify/Traefik can reach Next (avoids 502 Bad Gateway when web is only on the compose network).
     expose:
       - "3002"
-    networks:
-      - siamsil
-      - coolify
     # In Coolify, assign domains siamsil.org and www.siamsil.org to this service (port 3002).
 
 volumes:
   siamsil_postgres:
   siamsil_data:
-
-networks:
-  siamsil:
-  # Coolify creates this on the server; Traefik listens here.
-  coolify:
-    external: true
