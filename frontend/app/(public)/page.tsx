@@ -4,7 +4,7 @@ import { IconAI, IconAcademic, IconArrow, IconBook, IconCross, IconChurch, IconS
 import { getDailyVerse, getHealth, getWordOfDay } from "@/lib/api";
 import type { DictionaryEntry } from "@/lib/api";
 import { SITE_URL, websiteJsonLd } from "@/lib/site";
-import "./siamsil-home.css";
+import "../siamsil-home.css";
 
 const FEATURES = [
   { href: "/zomidictionary", title: "Dictionary", subtitle: "Look up English and Zomi words, with their source", Icon: IconBook },
