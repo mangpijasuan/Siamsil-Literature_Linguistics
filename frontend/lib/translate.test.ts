@@ -3,10 +3,14 @@ import { test } from "node:test";
 
 import {
   DEFAULT_DIRECTION,
+  isCurrentLookup,
+  languageOptions,
   languages,
+  matchProvenance,
   orientPair,
   parseDirection,
   reverseDirection,
+  selectLanguage,
   swapState,
   translateHref,
 } from "./translate.ts";
@@ -79,4 +83,28 @@ test("swapping twice returns to the starting direction", () => {
   const once = swapState("water", "en-ctd", "ZOMI_PLACEHOLDER");
   const twice = swapState(once.text, once.direction, "water");
   assert.deepEqual(twice, { text: "water", direction: "en-ctd" });
+});
+
+test("language pickers expose only supported translation pairs and avoid same-language requests", () => {
+  assert.deepEqual(languageOptions("source").map(language => language.code), ["en", "ctd"]);
+  assert.deepEqual(new Set(languageOptions("target").map(language => language.code)), new Set(["ctd", "en"]));
+  assert.equal(selectLanguage("en-ctd", "source", "ctd"), "ctd-en");
+  assert.equal(selectLanguage("en-ctd", "target", "en"), "ctd-en");
+  assert.equal(selectLanguage("ctd-en", "source", "my"), "ctd-en");
+  assert.equal(selectLanguage("ctd-en", "target", "en"), "ctd-en");
+});
+
+test("stale text and direction do not reuse a lookup", () => {
+  assert.equal(isCurrentLookup("  water  ", "en-ctd", "water", "en-ctd"), true);
+  assert.equal(isCurrentLookup("water", "ctd-en", "water", "en-ctd"), false);
+  assert.equal(isCurrentLookup("school", "en-ctd", "water", "en-ctd"), false);
+  assert.equal(isCurrentLookup("", "en-ctd", "", "en-ctd"), false);
+});
+
+test("source and review badges never promote an unreviewed or flagged match", () => {
+  assert.deepEqual(matchProvenance({ source: "dictionary", verified: false }), { source: "Dictionary", status: "Unreviewed" });
+  assert.deepEqual(matchProvenance({ source: "daily_use", verified: true }), { source: "Reviewed phrase", status: "Verified" });
+  assert.deepEqual(matchProvenance({ source: "daily_use", verified: true, flagged: true }), { source: "Daily-use phrase", status: "Needs review" });
+  assert.deepEqual(matchProvenance({ source: "parallel_corpus", verified: false }), { source: "Corpus example", status: "Unreviewed" });
+  assert.deepEqual(matchProvenance({ source: "bible", verified: false }), { source: "Bible", status: "Published text" });
 });
