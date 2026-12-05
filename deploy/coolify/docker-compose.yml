@@ -45,6 +45,9 @@ services:
       SIAMSIL_RIGHTS_SHA256: ${SIAMSIL_RIGHTS_SHA256:-}
       # The 1.77M-pair parallel corpus is blocked in data/rights.json; keep it hidden.
       SIAMSIL_SERVE_PARALLEL_CORPUS: ${SIAMSIL_SERVE_PARALLEL_CORPUS:-false}
+      # Optional: cleared CTranslate2 serving folder (docs/EXPERIMENTAL_TRANSLATION.md).
+      # Mount the folder into the api container (Coolify Persistent Storage), then set this path.
+      SIAMSIL_EXPERIMENTAL_MT_DIR: ${SIAMSIL_EXPERIMENTAL_MT_DIR:-}
     volumes:
       - siamsil_data:/data
     depends_on:

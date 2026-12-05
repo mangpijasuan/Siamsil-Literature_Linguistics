@@ -553,7 +553,7 @@
     },
     "essential_3000": {
       "description": "The Essential 3000 English–Zomi Learner's Dictionary, beta (3,000 headwords, 5,342 senses); 0 senses human-reviewed",
-      "display": "needs_review",
+      "display": "cleared",
       "train": "cleared",
       "redistribute": "needs_review",
       "commercial": "needs_review",
@@ -592,6 +592,27 @@
           "use": "train",
           "note": "train: cleared on path owner_original by O01",
           "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "display",
+          "note": "display: cleared on path owner_original by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "retrieval",
+          "note": "retrieval: cleared on path owner_original by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "local_embeddings",
+          "note": "local_embeddings: cleared on path owner_original by O01",
+          "previous": "needs_review"
         }
       ],
       "uses": {
@@ -602,13 +623,37 @@
           "evidence_type": "owner_authorship",
           "decided_on": "2026-11-19",
           "decided_by": "O01"
+        },
+        "display": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: Essential 3000 is the owner's original work (wrote it 2026-10-25; no AI drafting 2026-10-26; no third-party content and train cleared 2026-11-19). Extending clearance to display, retrieval and local_embeddings. File pinned by provenance.sha256. docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        },
+        "retrieval": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: Essential 3000 is the owner's original work (wrote it 2026-10-25; no AI drafting 2026-10-26; no third-party content and train cleared 2026-11-19). Extending clearance to display, retrieval and local_embeddings. File pinned by provenance.sha256. docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        },
+        "local_embeddings": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: Essential 3000 is the owner's original work (wrote it 2026-10-25; no AI drafting 2026-10-26; no third-party content and train cleared 2026-11-19). Extending clearance to display, retrieval and local_embeddings. File pinned by provenance.sha256. docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
         }
       }
     },
     "haokip_lind_2011": {
       "description": "Zomi Ordbog, dansk-[engelsk]-zomi (Johs. Lind, Zomi Innkuan Denmark, 2011), based on Dr. Dal Lian Haokip's English-Zomi Dictionary; 15,105 entries with Danish, English and Zomi, 220-page PDF (private siamsil-data)",
       "display": "cleared",
-      "train": "needs_review",
+      "train": "cleared",
       "redistribute": "not_permitted",
       "commercial": "not_permitted",
       "evidence": "Project owner reported on 2026-10-27 written permission from both rights holders, Dr. Dal Lian Haokip and Johs. Lind / Zomi Innkuan Denmark, for display and training. Display and training stay needs_review until a second person confirms; still to record: the date of each permission and where the written copies are kept. Redistribution and commercial use were not granted. The PDF copy was obtained from kupdf.net, a third-party upload.",
@@ -652,6 +697,15 @@
           "decided_on": "2026-12-04",
           "decided_by": "O01",
           "underlying_rights_checked": true
+        },
+        "train": {
+          "status": "cleared",
+          "path": "open_license",
+          "evidence": "Path B written grant 2026-10-27 from Dr. Dal Lian Haokip and Johs. Lind / Zomi Innkuan Denmark includes train in scope; held privately by O01. Display/retrieval/local_embeddings already cleared 2026-12-04. docs/DATA_RIGHTS.md.",
+          "evidence_type": "written_permission",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01",
+          "underlying_rights_checked": true
         }
       },
       "history": [
@@ -674,6 +728,13 @@
           "status": "cleared",
           "use": "local_embeddings",
           "note": "local_embeddings: cleared on path open_license by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "train",
+          "note": "train: cleared on path open_license by O01",
           "previous": "needs_review"
         }
       ]
@@ -805,8 +866,8 @@
     "owner_zomi_headwords": {
       "description": "Zomi headwords the project owner accepted with an English meaning they wrote, shown in the live dictionary as \"Siamsil owner's Zomi headwords\" (build_language_db.py --applied-dictionary, docs/CHANGESETS.md). Each word is quoted from a Bible version cleared for train (docs/PROPOSALS.md, mine-words); the meaning is the owner's own.",
       "origin": "owner_original",
-      "display": "needs_review",
-      "train": "needs_review",
+      "display": "cleared",
+      "train": "cleared",
       "redistribute": "needs_review",
       "commercial": "needs_review",
       "evidence": "Recorded 2026-11-19 when the live dictionary was connected to the owner's applied decisions. The Zomi word forms are quoted from Tedim Bible versions (bible_tdb, bible_tb77: display and train cleared, redistribution and commercial use not permitted); the English meanings are written by the owner. No use is cleared by this record: the owner decides each use (docs/RIGHTS_POLICY.md, Path A for the meanings; the Bible permissions for the word forms). Shown labelled in the dictionary, like the other dictionary sources.",
@@ -815,8 +876,95 @@
           "date": "2026-11-19",
           "status": "needs_review",
           "note": "Created when the live dictionary was connected to the applied changes; nothing cleared."
+        },
+        {
+          "date": "2026-12-05",
+          "status": "unchanged",
+          "note": "owner attestation sole_author recorded by O01"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "unchanged",
+          "note": "owner attestation no_third_party_content recorded by O01"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "display",
+          "note": "display: cleared on path owner_original by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "retrieval",
+          "note": "retrieval: cleared on path owner_original by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "local_embeddings",
+          "note": "local_embeddings: cleared on path owner_original by O01",
+          "previous": "needs_review"
+        },
+        {
+          "date": "2026-12-05",
+          "status": "cleared",
+          "use": "train",
+          "note": "train: cleared on path owner_original by O01",
+          "previous": "needs_review"
         }
-      ]
+      ],
+      "provenance": {
+        "author": "project owner",
+        "sha256": "d6ef189f529025bfd8f398b7f98dbcf8c115479e6cc2c6b026109baada46de69",
+        "file": "siamsil-data: reviews/changesets/ledger.jsonl",
+        "ai_assistance": "none",
+        "statements": [
+          "2026-12-05, project owner (O01): English meanings for owner-accepted Zomi headwords are written by the owner with no AI drafting; Zomi word forms are quoted from Bible versions already cleared for train (bible_tdb, bible_tb77).",
+          "Pinned file is the owner applied-decisions ledger that records owner_sole dictionary changes (docs/CHANGESETS.md), including the pathway for new owner Zomi headwords with owner-written meanings."
+        ],
+        "attestations": [
+          "sole_author",
+          "no_third_party_content"
+        ],
+        "attested_on": "2026-12-05"
+      },
+      "uses": {
+        "display": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: English meanings are owner-written (ai_assistance none); sole_author and no_third_party_content attested 2026-12-05. Zomi word forms quoted from Bible versions cleared for train. Pinned siamsil-data reviews/changesets/ledger.jsonl. docs/CHANGESETS.md, docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        },
+        "retrieval": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: English meanings are owner-written (ai_assistance none); sole_author and no_third_party_content attested 2026-12-05. Zomi word forms quoted from Bible versions cleared for train. Pinned siamsil-data reviews/changesets/ledger.jsonl. docs/CHANGESETS.md, docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        },
+        "local_embeddings": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: English meanings are owner-written (ai_assistance none); sole_author and no_third_party_content attested 2026-12-05. Zomi word forms quoted from Bible versions cleared for train. Pinned siamsil-data reviews/changesets/ledger.jsonl. docs/CHANGESETS.md, docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        },
+        "train": {
+          "status": "cleared",
+          "path": "owner_original",
+          "evidence": "Owner Path A: English meanings are owner-written (ai_assistance none); sole_author and no_third_party_content attested 2026-12-05. Zomi word forms quoted from Bible versions cleared for train. Pinned siamsil-data reviews/changesets/ledger.jsonl. docs/CHANGESETS.md, docs/DATA_RIGHTS.md.",
+          "evidence_type": "owner_authorship",
+          "decided_on": "2026-12-05",
+          "decided_by": "O01"
+        }
+      }
     },
     "szsd_curated_modern": {
       "description": "Curated modern tech/health/civic terms layer inside the 75K SZSD Clean v4 workbook (48 senses, Source File: 'Curated Modern (Reviewed)')",
