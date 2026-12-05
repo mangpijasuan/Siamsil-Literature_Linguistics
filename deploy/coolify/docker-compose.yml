@@ -18,6 +18,8 @@ services:
       retries: 10
     volumes:
       - siamsil_postgres:/var/lib/postgresql/data
+    networks:
+      - siamsil
     # No ports: only containers on this network reach the database.
 
   api:
@@ -60,7 +62,12 @@ services:
       timeout: 10s
       retries: 40
       start_period: 600s
-    # No published ports: Coolify Traefik reaches this service on the compose network.
+    expose:
+      - "8000"
+    networks:
+      - siamsil
+      # Join Coolify's proxy network so Traefik can reach this service (same as web).
+      - coolify
     # In Coolify, assign domain api.siamsil.org to this service (port 8000).
 
   web:
@@ -81,8 +88,20 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # So Coolify/Traefik can reach Next (avoids 502 Bad Gateway when web is only on the compose network).
+    expose:
+      - "3002"
+    networks:
+      - siamsil
+      - coolify
     # In Coolify, assign domains siamsil.org and www.siamsil.org to this service (port 3002).
 
 volumes:
   siamsil_postgres:
   siamsil_data:
+
+networks:
+  siamsil:
+  # Coolify creates this on the server; Traefik listens here.
+  coolify:
+    external: true
