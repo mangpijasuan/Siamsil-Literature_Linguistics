@@ -18,7 +18,7 @@ export default function BrandWordmark({ variant = "white" }: { variant?: keyof t
   }
   return (
     <span className="brand-lockup">
-      <Image className="brand-wordmark" src={FILES[variant]} alt="Siamsil" width={1240} height={280} priority unoptimized />
+      <Image className="brand-wordmark" src={FILES[variant]} alt="Siamsil" width={1555} height={280} priority unoptimized />
     </span>
   );
 }

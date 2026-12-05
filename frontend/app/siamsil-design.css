@@ -242,6 +242,9 @@ html body input[type="search"]:not(:is(.dict-search-form,.shell-topbar-search,.s
 }
 .account-availability { margin: clamp(24px, 6vw, 80px) auto; max-width: 560px; padding: clamp(22px, 5vw, 40px); background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: 16px; color: var(--ds-ink); }
 .account-availability h1 { font-size: 32px; font-weight: 700; margin: 8px 0 12px; }
+@media (max-width: 390px) {
+  .public-brand .brand-wordmark, .shell-topbar .brand-wordmark { --wm-h: 27px; }
+}
 .account-availability p { line-height: 1.65; color: var(--ds-ink-2); }
 .account-availability .account-eyebrow { color: var(--ds-gold-ink); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }

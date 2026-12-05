@@ -16,6 +16,9 @@ PUBLIC = FRONTEND / "public"
 NAVY = "#183153"
 WHITE = "#ffffff"
 NS = "http://www.w3.org/2000/svg"
+LOCKUP_WIDTH = 1555
+LOCKUP_HEIGHT = 280
+WORDMARK_SCALE = 1.35
 
 
 def drawing(name: str, color: str) -> str:
@@ -31,10 +34,11 @@ def drawing(name: str, color: str) -> str:
 def lockup(color: str) -> str:
     emblem = drawing("siamsil-s-emblem.svg", color)
     wordmark = drawing("siamsil-wordmark.svg", color)
-    return (f'<svg xmlns="{NS}" viewBox="0 0 1240 280">'
+    wordmark_y = (LOCKUP_HEIGHT - 114 * WORDMARK_SCALE) / 2
+    return (f'<svg xmlns="{NS}" viewBox="0 0 {LOCKUP_WIDTH} {LOCKUP_HEIGHT}">'
             '<title>Siamsil</title>'
             f'<g transform="scale({280 / 642}) translate(-305 -230)">{emblem}</g>'
-            f'<g transform="translate(340 83) translate(-575 -280)">{wordmark}</g></svg>\n')
+            f'<g transform="translate(340 {wordmark_y:g}) scale({WORDMARK_SCALE}) translate(-575 -280)">{wordmark}</g></svg>\n')
 
 
 def icon() -> str:
@@ -59,10 +63,10 @@ def main() -> None:
     mark = icon()
     for name, svg in [("siamsil-lockup-white.svg", white), ("siamsil-lockup-navy.svg", navy), ("siamsil-mark.svg", mark)]:
         (PUBLIC / name).write_text(svg, encoding="utf-8")
-    render(white, 1240, 280).save(PUBLIC / "logo-lockup.png", optimize=True)
-    render(navy, 1240, 280).save(PUBLIC / "logo-lockup-light.png", optimize=True)
+    render(white, LOCKUP_WIDTH, LOCKUP_HEIGHT).save(PUBLIC / "logo-lockup.png", optimize=True)
+    render(navy, LOCKUP_WIDTH, LOCKUP_HEIGHT).save(PUBLIC / "logo-lockup-light.png", optimize=True)
     og = Image.new("RGB", (1200, 630), NAVY)
-    logo = render(white, 960, round(960 * 280 / 1240))
+    logo = render(white, 960, round(960 * LOCKUP_HEIGHT / LOCKUP_WIDTH))
     og.paste(logo, ((1200 - logo.width) // 2, (630 - logo.height) // 2), logo)
     og.save(PUBLIC / "logo-og.png", optimize=True)
     render(mark, 512, 512).save(PUBLIC / "logo.png", optimize=True)
