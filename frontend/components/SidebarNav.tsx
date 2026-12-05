@@ -130,6 +130,10 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
       </div>
       <div className="side-panel-group side-panel-group-end">
         <NavLink tab={PROFILE_TAB} pathname={pathname} onNavigate={onNavigate} />
+        <div className="drawer-account-actions">
+          <Link href="/signin" onClick={onNavigate}>Sign in</Link>
+          <Link href="/signup" onClick={onNavigate}>Sign up</Link>
+        </div>
       </div>
     </nav>
   );
@@ -138,6 +142,14 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
 export default function SidebarNav({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isPublicRoute = pathname === "/" || pathname === "/signin" || pathname === "/signup";
+  // Reaching a public page (for example with the browser's back button) closes the drawer, so the page scrolls and
+  // the drawer is not still open when the application layout returns. Adjusting state while rendering, not in an effect.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    if (isPublicRoute && mobileOpen) setMobileOpen(false);
+  }
   // Desktop starts with the full menu; ☰ shrinks it to an icon rail and the choice is remembered.
   const [collapsed, setCollapsed] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -164,11 +176,11 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    document.body.style.overflow = mobileOpen && !isPublicRoute ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, isPublicRoute]);
 
   function toggleMenu() {
     if (window.matchMedia(DESKTOP_QUERY).matches) {
@@ -184,7 +196,7 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
   const menuExpanded = isDesktop ? !collapsed : mobileOpen;
 
   // The public landing page has its own simple header: no application rail, top bar or bottom navigation.
-  if (pathname === "/") {
+  if (isPublicRoute) {
     return (
       <div className="public-landing">
         <header className="public-header">
@@ -198,7 +210,8 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
             <Link href="/about">About</Link>
           </nav>
           <div className="public-actions">
-            <Link className="public-start" href="/workspace">Workspace</Link>
+            <Link className="public-signin" href="/signin">Sign in</Link>
+            <Link className="public-start" href="/signup">Sign up</Link>
           </div>
         </header>
         <main>{children}</main>
@@ -232,15 +245,10 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
           <Link href="/zomidictionary" className="shell-topbar-search-btn" aria-label="Search the dictionary">
             <IconSearch size={18} />
           </Link>
-          <Link
-            href="/workspace"
-            className={`shell-user-link${isActive(pathname, "/workspace") ? " active" : ""}`}
-            aria-label="Open my workspace"
-            aria-current={isActive(pathname, "/workspace") ? "page" : undefined}
-          >
-            <span className="shell-user-copy"><strong>My Workspace</strong><small>On this device</small></span>
-            <span className="shell-user-avatar"><IconUser size={20} /></span>
-          </Link>
+          <div className="shell-account-actions">
+            <Link href="/signin">Sign in</Link>
+            <Link href="/signup" className="shell-signup">Sign up</Link>
+          </div>
         </div>
       </header>
 
