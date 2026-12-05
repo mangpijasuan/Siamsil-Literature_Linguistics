@@ -20,7 +20,9 @@ export default function BrandWordmark({ variant = "white" }: { variant?: keyof t
   }
   const f = FILES[variant];
   return (
-    <span className="brand-wordmark" style={{ aspectRatio: `${f.w} / ${f.h}` }}>
+    <span className={`brand-lockup brand-lockup-${variant}`}>
+      <span className="brand-emblem" aria-hidden="true" />
+      <span className="brand-wordmark" style={{ aspectRatio: `${f.w} / ${f.h}` }}>
       <Image
         src={f.src}
         alt="Siamsil"
@@ -37,6 +39,7 @@ export default function BrandWordmark({ variant = "white" }: { variant?: keyof t
           top: `${(-f.y / f.h) * 100}%`,
         }}
       />
+      </span>
     </span>
   );
 }
