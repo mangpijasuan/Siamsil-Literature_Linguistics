@@ -19,4 +19,5 @@ ENV SIAMSIL_SITE_URL=${SIAMSIL_SITE_URL}
 RUN npm run build
 
 EXPOSE 3002
+# Bind 0.0.0.0 so Coolify/Traefik can reach the process (not only 127.0.0.1).
 CMD ["npm", "run", "start"]

@@ -6,7 +6,7 @@ This workflow connects the private **siamsil-data** source archive to reproducib
 
 ## Release topology
 
-Private `siamsil-data` clone → pinned SHA-256 sources (`data/source_files.json`) → build SQLite language/Bible databases → package an API data bundle → integrity checks → SHA-256-specific private R2 key → Railway deployment by selecting a known key+digest → API health check and in-container installed-release verification.
+Private `siamsil-data` clone → pinned SHA-256 sources (`data/source_files.json`) → build SQLite language/Bible databases → package an API data bundle → integrity checks → SHA-256-specific private R2 key → Coolify (or VPS) deployment by selecting a known key+digest → API health check and in-container installed-release verification.
 
 A new source commit, including terminology corrections, does **not** imply permission to publish it. Human review and rights gates remain separate; a release must be explicitly initiated. The live application does not hot-read the source repo.
 
@@ -84,7 +84,7 @@ releases/sha256-<full-bundle-sha256>/siamsil-data.tar.gz
 releases/sha256-<full-bundle-sha256>/release.json
 ```
 
-Each release receives an immutable, digest-specific key. Keep older keys for rollback; do not republish different bytes under the same key. To promote a release, update these Railway settings together and redeploy:
+Each release receives an immutable, digest-specific key. Keep older keys for rollback; do not republish different bytes under the same key. To promote a release, update these Coolify (or VPS) settings together and redeploy:
 
 ```text
 SIAMSIL_DATA_BUNDLE_S3_KEY=releases/sha256-<full-bundle-sha256>/siamsil-data.tar.gz
