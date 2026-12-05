@@ -22,6 +22,6 @@ With Python Pillow and the frontend's optional `sharp` dependency installed, run
 python3 scripts/build-brand.py
 ```
 
-The script generates both vector lockups, the app icon vector, `public/logo-lockup.png`, `public/logo-lockup-light.png`, the 1200 × 630 social preview `public/logo-og.png`, the 512 × 512 touch icon `public/logo.png`, and `app/favicon.ico` at 16, 32, 48 and 64 pixels.
+The script generates both vector lockups (with the owner-approved 35% larger wordmark), the app icon vector, `public/logo-lockup.png`, `public/logo-lockup-light.png`, the 1280 × 672 social preview `public/logo-og.png` preserving the emblem's previous pixel size, the 512 × 512 touch icon `public/logo.png`, and `app/favicon.ico` at 16, 32, 48 and 64 pixels.
 
 The older source PNGs and old wordmark files are retained for historical reference, but are no longer used by the header or generated assets. Update the vector masters, not generated files, when the owner approves a future brand revision.
