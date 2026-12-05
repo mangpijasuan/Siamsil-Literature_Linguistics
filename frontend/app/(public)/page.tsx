@@ -1,10 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
-import { IconAI, IconAcademic, IconArrow, IconBook, IconCross, IconChurch, IconSearch, IconTranslate } from "@/components/Icons";
+import { IconAI, IconAcademic, IconArrow, IconBook, IconCross, IconChurch, IconInfo, IconLibrary, IconResources, IconSearch, IconTranslate } from "@/components/Icons";
+import HomeFooter from "@/components/HomeFooter";
 import { getDailyVerse, getHealth, getWordOfDay } from "@/lib/api";
-import type { DictionaryEntry } from "@/lib/api";
+import type { BibleVerse, DictionaryEntry } from "@/lib/api";
 import { SITE_URL, websiteJsonLd } from "@/lib/site";
 import "../siamsil-home.css";
+import "../home-reference.css";
 
 const FEATURES = [
   { href: "/zomidictionary", title: "Dictionary", subtitle: "Look up English and Zomi words, with their source", Icon: IconBook },
@@ -21,11 +22,11 @@ function StatIcon({ kind }: { kind: "words" | "sentences" | "verses" | "global" 
 }
 const STAT_KINDS: Record<string, "words" | "sentences" | "verses"> = { "Dictionary entries": "words", "Example sentences": "sentences", "Bible verses": "verses" };
 const RESOURCES = [
-  { href: "/zomi-language", title: "About the Zomi language", note: "Zopau, Zolai and Tedim Chin", photo: "culture" },
-  { href: "/bible", title: "Zomi Bible", note: "Read and study", photo: "bible" },
-  { href: "/library", title: "Library", note: "Explore books and archives", photo: "books" },
-  { href: "/learning", title: "Learning", note: "Practice reviewed lessons", photo: "learn" },
-  { href: "/resources", title: "Resources", note: "What Siamsil holds", photo: "culture" },
+  { href: "/zomi-language", title: "About the Zomi language", note: "Zopau, Zolai and Tedim Chin", Icon: IconInfo },
+  { href: "/bible", title: "Zomi Bible", note: "Read and study scripture", Icon: IconCross },
+  { href: "/library", title: "Library", note: "Explore books and archives", Icon: IconLibrary },
+  { href: "/learning", title: "Learning", note: "Practice reviewed lessons", Icon: IconAcademic },
+  { href: "/resources", title: "Resources", note: "Sources and collections", Icon: IconResources },
 ];
 const SUGGESTIONS = ["water", "family", "thank you", "school", "love", "God"];
 // What anyone can use without paying or signing in. Every line matches what the app does today (see /about).
@@ -39,9 +40,9 @@ const FREE_TOOLS = [
 ];
 const DATA_PRINCIPLES = [
   { title: "Labelled honestly", text: "Machine-made translations are marked unreviewed. Siamsil does not approve its own translations." },
-  { title: "People decide", text: "Only people decide what counts as correct Zomi, following the Siamsil Zomi Standard Form." },
+  { title: "People decide", text: "Human editorial decisions establish correct Zomi under the Siamsil Zomi Standard Form. AI suggestions are not approvals." },
   { title: "Sources respected", text: "Every source has a recorded permission status. Text Siamsil may not show is kept out." },
-  { title: "Your data stays with you", text: "Saved words, searches and progress stay in your browser. There are no accounts yet." },
+  { title: "Your data stays with you", text: "Workspace saved words, history and progress are stored in this browser. Public account registration and cross-device sync are not yet available." },
 ];
 function compact(value: number) {
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
@@ -60,14 +61,24 @@ async function loadHome() {
   return { stats, entries: language?.dictionary_entries ?? 0, verse: verse.status === "fulfilled" ? verse.value : null, word: word.status === "fulfilled" ? word.value : null };
 }
 function WordPanel({ word }: { word: DictionaryEntry | null }) {
-  return <section className="sr-panel" aria-labelledby="sr-word-heading">
-    <div className="sr-panel-head"><div><span className="sr-eyebrow sr-eyebrow-dark">THU TAWLBANG</span><h2 id="sr-word-heading">Word of the Day</h2></div><Link href="/zomidictionary">Dictionary →</Link></div>
+  return <section className="sr-panel sr-daily-card" aria-labelledby="sr-word-heading">
+    <div className="sr-daily-heading"><span className="sr-daily-icon" aria-hidden="true"><IconBook size={22} /></span><div><span className="sr-eyebrow sr-eyebrow-dark">THU TAWLBANG</span><h2 id="sr-word-heading">Word of the Day</h2></div></div>
     {word ? <>
-      <div className="sr-word">{word.english}</div>
-      <p className="sr-word-meaning">{word.zomi || word.definition || "Definition not available"}{word.part_of_speech ? ` · ${word.part_of_speech}` : ""}</p>
-      <div className="sr-provenance"><span className="sr-status">{word.verified ? "Verified entry" : "Unreviewed entry"}</span><small>Source: {word.source || "Not provided"}{word.source_reference ? ` · ${word.source_reference}` : ""}</small></div>
-      <Link href={`/zomidictionary?q=${encodeURIComponent(word.english)}`} className="sr-resource"><span className="sr-resource-icon"><IconBook size={19} /></span><span><strong>Read full entry</strong><small>Details and source information</small></span><IconArrow size={15}/></Link>
-    </> : <p className="sr-verse-empty">Word of the day will appear once the dictionary API is available.</p>}
+      <div className="sr-daily-body"><p className="sr-daily-label">English headword{word.part_of_speech ? ` · ${word.part_of_speech}` : ""}</p><div className="sr-word">{word.english}</div><p className="sr-word-meaning">{word.zomi || word.definition || "Definition not available"}</p></div>
+      <div className="sr-daily-meta"><span className="sr-status">{word.verified ? "Verified entry" : "Unreviewed entry"}</span><dl><div><dt>Source</dt><dd>{word.source || "Not provided"}{word.source_reference ? ` · ${word.source_reference}` : ""}</dd></div></dl></div>
+    </> : <div className="sr-daily-body"><p className="sr-daily-empty">Word of the day is temporarily unavailable. You can still explore the dictionary.</p></div>}
+    <Link href={word ? `/zomidictionary?q=${encodeURIComponent(word.english)}` : "/zomidictionary"} className="sr-daily-link">{word ? "Read full entry" : "Open dictionary"}<IconArrow size={16} /></Link>
+  </section>;
+}
+
+function VersePanel({ verse }: { verse: BibleVerse | null }) {
+  return <section className="sr-panel sr-daily-card" aria-labelledby="sr-verse-heading">
+    <div className="sr-daily-heading"><span className="sr-daily-icon" aria-hidden="true"><IconCross size={22} /></span><div><span className="sr-eyebrow sr-eyebrow-dark">NISIM THALAKNA</span><h2 id="sr-verse-heading">Daily Verse</h2></div></div>
+    {verse ? <>
+      <div className="sr-daily-body"><p className="sr-daily-label">Scripture · Zomi</p><blockquote lang="ctd" className="sr-daily-quote">{verse.zomi_iso}</blockquote></div>
+      <div className="sr-daily-meta"><span className="sr-status">Scripture reference</span><dl><div><dt>Reference</dt><dd>{verse.reference}</dd></div></dl></div>
+    </> : <div className="sr-daily-body"><p className="sr-daily-empty">Daily verse is temporarily unavailable. Visit the Bible reader to explore scripture.</p></div>}
+    <Link href="/bible" className="sr-daily-link">Read Bible<IconArrow size={16} /></Link>
   </section>;
 }
 export default async function Home() {
@@ -87,7 +98,7 @@ export default async function Home() {
         <div className="sr-quick"><span>Try:</span>{SUGGESTIONS.map(term => <Link className="sr-chip" key={term} href={`/zomidictionary?q=${encodeURIComponent(term)}`}>{term}</Link>)}</div>
         <div className="sr-ctas">
           <Link className="sr-cta" href="#free-tools">Explore free tools</Link>
-          <Link className="sr-cta sr-cta-quiet" href="/signup">Sign up</Link>
+          <Link className="sr-cta sr-cta-quiet" href="/signup">Account information</Link>
         </div>
       </div>
     </section>
@@ -103,37 +114,30 @@ export default async function Home() {
         </Anchor>; })}
       </nav>
       {stats.length > 0 && <dl className="sr-metrics">{stats.map(stat => <div className="sr-metric" key={stat.label}><span className="sr-metric-icon"><StatIcon kind={STAT_KINDS[stat.label]} /></span><div><dd><strong>{compact(stat.value)}</strong></dd><dt><span>{stat.label}</span></dt></div></div>)}<div className="sr-metric"><span className="sr-metric-icon"><StatIcon kind="global" /></span><div><dd><strong>Global</strong></dd><dt><span>For the Zomi community worldwide</span></dt></div></div></dl>}
-      <div className="sr-cards">
-        <section className="sr-panel" aria-labelledby="sr-verse-heading">
-          <div className="sr-panel-head"><div><span className="sr-eyebrow sr-eyebrow-dark">NISIM THALAKNA</span><h2 id="sr-verse-heading">Daily Verse</h2></div><Link href="/bible">Read Bible →</Link></div>
-          <div className="sr-verse-box">{verse ? <><p lang="ctd">{verse.zomi_iso}</p><small>{verse.reference}</small></> : <p className="sr-verse-empty">Daily verse is temporarily unavailable. Visit the Bible reader to explore scripture.</p>}</div>
-        </section>
+      <div className="sr-reference-grid">
+        <VersePanel verse={verse} />
         <WordPanel word={word} />
-        <section className="sr-panel" aria-labelledby="sr-resources-heading">
-          <div className="sr-panel-head"><h2 id="sr-resources-heading">Featured Resources</h2><Link href="/library">View all →</Link></div>
-          <div className="sr-resources-grid">
-            {RESOURCES.map(({ href, title, note, photo }) => <Link href={href} className="sr-resource sr-resource-photo" key={href}>
-              <Image src={`/theme/photo-${photo}.webp`} alt="" width={120} height={120} unoptimized />
-              <span><strong>{title}</strong><small>{note}</small></span>
-            </Link>)}
-          </div>
-        </section>
       </div>
+      <section className="sr-reference-resources" aria-labelledby="sr-resources-heading">
+        <div className="sr-reference-section-heading"><div><p className="sr-reference-kicker">REFERENCE COLLECTION</p><h2 id="sr-resources-heading">Featured Resources</h2></div><Link href="/resources">Explore sources <IconArrow size={16} /></Link></div>
+        <ul className="sr-resource-rail">{RESOURCES.map(({href,title,note,Icon}) => <li key={href}><Link href={href}><span className="sr-rail-icon" aria-hidden="true"><Icon size={22} /></span><span className="sr-rail-copy"><strong>{title}</strong><small>{note}</small></span><IconArrow className="sr-rail-arrow" size={16} /></Link></li>)}</ul>
+      </section>
       <div className="sr-about">
         <section className="sr-panel sr-free" aria-labelledby="sr-free-heading">
           <span className="sr-eyebrow sr-eyebrow-dark">FREE TO USE</span>
           <h2 id="sr-free-heading">Zomi belongs to everyone</h2>
-          <p className="sr-about-lede">Every tool on Siamsil is free, and no account is needed.</p>
+          <p className="sr-about-lede">The public language tools listed below are free to explore without creating an account.</p>
           <ul className="sr-free-list">{FREE_TOOLS.map(item => <li key={item}>{item}</li>)}</ul>
-          <Link className="sr-cta sr-cta-dark" href="/signin">Sign in</Link>
+          <p className="sr-account-note">Public sign-in and registration are planned. Your personal workspace is available today on this device.</p>
+          <Link className="sr-cta sr-cta-dark" href="/workspace">Open my workspace</Link>
         </section>
         <section className="sr-panel" aria-labelledby="sr-data-heading">
           <div className="sr-panel-head"><div><span className="sr-eyebrow sr-eyebrow-dark">TRUST</span><h2 id="sr-data-heading">How Siamsil treats language data</h2></div><Link href="/resources">Our sources →</Link></div>
-          <div className="sr-principles">{DATA_PRINCIPLES.map(({ title, text }) => <div key={title}><strong>{title}</strong><p>{text}</p></div>)}</div>
+          <ul className="sr-trust-cards">{DATA_PRINCIPLES.map(({ title, text }, index) => <li key={title}><span className="sr-trust-index" aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ul>
           <Link className="sr-more" href="/about">About Siamsil →</Link>
         </section>
       </div>
-      <p className="sr-note">Siamsil identifies sources and labels unreviewed machine translations. Dictionary, verse and word-of-day data are loaded from the existing API.</p>
     </div>
+    <HomeFooter />
   </div>;
 }
