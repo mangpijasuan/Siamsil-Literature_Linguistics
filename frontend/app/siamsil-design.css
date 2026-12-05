@@ -225,7 +225,12 @@ html body input[type="search"]:not(:is(.dict-search-form,.shell-topbar-search,.s
 @media (min-width: 1024px) {
   .drawer-account-actions { display: none; }
   /* siamsil-theme.css sets this right offset with !important; the extra selector weight and !important here leave room for Sign in and Sign up. */
-  html body .shell-topbar-search { right: calc(var(--st-gutter) + 180px) !important; width: min(300px, max(150px, calc(100vw - 770px))) !important; }
+  /* Reserve the full 222.2px (1555/280 × 40px) lockup plus a 24px gap, even when the rail expands. */
+  html body .shell-topbar .shell-topbar-search {
+    left: auto !important;
+    right: calc(var(--st-gutter) + 180px) !important;
+    width: min(300px, calc(100% - var(--shell-rail-width) - 2 * var(--st-gutter) - 223px - 24px - 180px)) !important;
+  }
   .shell-account-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .shell-account-actions a { color: #fff; white-space: nowrap; font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 9px; }
   .shell-account-actions .shell-signup { color: var(--ds-midnight); background: var(--ds-gold); }

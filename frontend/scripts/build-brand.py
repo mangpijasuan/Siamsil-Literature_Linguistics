@@ -65,9 +65,11 @@ def main() -> None:
         (PUBLIC / name).write_text(svg, encoding="utf-8")
     render(white, LOCKUP_WIDTH, LOCKUP_HEIGHT).save(PUBLIC / "logo-lockup.png", optimize=True)
     render(navy, LOCKUP_WIDTH, LOCKUP_HEIGHT).save(PUBLIC / "logo-lockup-light.png", optimize=True)
-    og = Image.new("RGB", (1200, 630), NAVY)
-    logo = render(white, 960, round(960 * LOCKUP_HEIGHT / LOCKUP_WIDTH))
-    og.paste(logo, ((1200 - logo.width) // 2, (630 - logo.height) // 2), logo)
+    # Keep the preceding 960/1240 preview scale; a wider 1.90:1 canvas accommodates the enlarged lettering.
+    og = Image.new("RGB", (1280, 672), NAVY)
+    logo_width = round(960 * LOCKUP_WIDTH / 1240)
+    logo = render(white, logo_width, round(logo_width * LOCKUP_HEIGHT / LOCKUP_WIDTH))
+    og.paste(logo, ((og.width - logo.width) // 2, (og.height - logo.height) // 2), logo)
     og.save(PUBLIC / "logo-og.png", optimize=True)
     render(mark, 512, 512).save(PUBLIC / "logo.png", optimize=True)
     frames = [render(mark, size, size) for size in (16, 32, 48, 64)]
