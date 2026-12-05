@@ -174,14 +174,11 @@ html body .sr-home .sr-more { color: var(--ds-gold-ink); }
 .citizenship-learning-copy span { color: #fff; }
 .tr-submit:disabled { background: var(--ds-surface-2); color: var(--ds-ink-3) !important; opacity: 1; }
 
-/* ── Wordmark (owner's logo, unmodified; cropped by CSS only) ── */
-.brand-wordmark { --wm-h: 40px; position: relative; display: block; height: var(--wm-h); overflow: hidden; flex: none; }
-.brand-lockup { display: inline-flex; align-items: center; gap: 10px; flex: none; }
-.brand-emblem { width: 40px; height: 40px; flex: none; background: #fff; mask: url('/siamsil-s-emblem.svg') center / contain no-repeat; }
-.brand-lockup-navy .brand-emblem { background: var(--ds-french); }
+/* ── Monochrome vector lockup ── */
+.brand-wordmark { --wm-h: 40px; display: block; height: var(--wm-h); width: auto; flex: none; }
+.brand-lockup { display: inline-flex; align-items: center; flex: none; }
 .public-brand .brand-wordmark { --wm-h: 38px; }
 @media (max-width: 767px) { .brand-wordmark, .public-brand .brand-wordmark { --wm-h: 32px; } }
-@media (max-width: 767px) { .brand-lockup { gap: 7px; } .brand-emblem { width: 32px; height: 32px; } }
 html[data-app-theme="dark"] .wm-light-only, html:not([data-app-theme="dark"]) .wm-dark-only { display: none; }
 
 /* ── Tap targets: standalone links and the search clear button are at least 32px tall ── */
@@ -236,13 +233,11 @@ html body input[type="search"]:not(:is(.dict-search-form,.shell-topbar-search,.s
 }
 @media (max-width: 767px) {
   .public-header { gap: 12px; padding: 12px 14px; }
-  .public-brand .brand-wordmark { --wm-h: 21px; }
-  .public-brand .brand-emblem { width: 23px; height: 23px; }
+  .public-brand .brand-wordmark { --wm-h: 32px; }
   .public-actions { gap: 6px; }
   .public-signin, .public-header .public-start { padding: 6px 10px; min-height: 36px; font-size: 12px; }
   .public-header nav { justify-content: space-between; gap: 8px; }
-  .shell-topbar .brand-wordmark { --wm-h: 24px; }
-  .shell-topbar .brand-emblem { width: 24px; height: 24px; }
+  .shell-topbar .brand-wordmark { --wm-h: 32px; }
   body .bottom-nav .nav-label { font-size: 10px; letter-spacing: -.025em; }
 }
 .account-availability { margin: clamp(24px, 6vw, 80px) auto; max-width: 560px; padding: clamp(22px, 5vw, 40px); background: var(--ds-surface); border: 1px solid var(--ds-line); border-radius: 16px; color: var(--ds-ink); }
