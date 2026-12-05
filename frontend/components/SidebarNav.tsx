@@ -142,6 +142,14 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
 export default function SidebarNav({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const isPublicRoute = pathname === "/" || pathname === "/signin" || pathname === "/signup";
+  // Reaching a public page (for example with the browser's back button) closes the drawer, so the page scrolls and
+  // the drawer is not still open when the application layout returns. Adjusting state while rendering, not in an effect.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    if (isPublicRoute && mobileOpen) setMobileOpen(false);
+  }
   // Desktop starts with the full menu; ☰ shrinks it to an icon rail and the choice is remembered.
   const [collapsed, setCollapsed] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
@@ -168,11 +176,11 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
+    document.body.style.overflow = mobileOpen && !isPublicRoute ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, isPublicRoute]);
 
   function toggleMenu() {
     if (window.matchMedia(DESKTOP_QUERY).matches) {
@@ -188,7 +196,7 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
   const menuExpanded = isDesktop ? !collapsed : mobileOpen;
 
   // The public landing page has its own simple header: no application rail, top bar or bottom navigation.
-  if (pathname === "/" || pathname === "/signin" || pathname === "/signup") {
+  if (isPublicRoute) {
     return (
       <div className="public-landing">
         <header className="public-header">
