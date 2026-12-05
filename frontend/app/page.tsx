@@ -87,7 +87,7 @@ export default async function Home() {
         <div className="sr-quick"><span>Try:</span>{SUGGESTIONS.map(term => <Link className="sr-chip" key={term} href={`/zomidictionary?q=${encodeURIComponent(term)}`}>{term}</Link>)}</div>
         <div className="sr-ctas">
           <Link className="sr-cta" href="#free-tools">Explore free tools</Link>
-          <Link className="sr-cta sr-cta-quiet" href="/workspace">Open my workspace</Link>
+          <Link className="sr-cta sr-cta-quiet" href="/signup">Sign up</Link>
         </div>
       </div>
     </section>
@@ -125,7 +125,7 @@ export default async function Home() {
           <h2 id="sr-free-heading">Zomi belongs to everyone</h2>
           <p className="sr-about-lede">Every tool on Siamsil is free, and no account is needed.</p>
           <ul className="sr-free-list">{FREE_TOOLS.map(item => <li key={item}>{item}</li>)}</ul>
-          <Link className="sr-cta sr-cta-dark" href="/workspace">Open my workspace</Link>
+          <Link className="sr-cta sr-cta-dark" href="/signin">Sign in</Link>
         </section>
         <section className="sr-panel" aria-labelledby="sr-data-heading">
           <div className="sr-panel-head"><div><span className="sr-eyebrow sr-eyebrow-dark">TRUST</span><h2 id="sr-data-heading">How Siamsil treats language data</h2></div><Link href="/resources">Our sources →</Link></div>

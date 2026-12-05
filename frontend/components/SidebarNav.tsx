@@ -130,6 +130,10 @@ function Navigation({ pathname, onNavigate }: { pathname: string; onNavigate?: (
       </div>
       <div className="side-panel-group side-panel-group-end">
         <NavLink tab={PROFILE_TAB} pathname={pathname} onNavigate={onNavigate} />
+        <div className="drawer-account-actions">
+          <Link href="/signin" onClick={onNavigate}>Sign in</Link>
+          <Link href="/signup" onClick={onNavigate}>Sign up</Link>
+        </div>
       </div>
     </nav>
   );
@@ -184,7 +188,7 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
   const menuExpanded = isDesktop ? !collapsed : mobileOpen;
 
   // The public landing page has its own simple header: no application rail, top bar or bottom navigation.
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/signin" || pathname === "/signup") {
     return (
       <div className="public-landing">
         <header className="public-header">
@@ -198,7 +202,8 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
             <Link href="/about">About</Link>
           </nav>
           <div className="public-actions">
-            <Link className="public-start" href="/workspace">Workspace</Link>
+            <Link className="public-signin" href="/signin">Sign in</Link>
+            <Link className="public-start" href="/signup">Sign up</Link>
           </div>
         </header>
         <main>{children}</main>
@@ -232,15 +237,10 @@ export default function SidebarNav({ children }: { children: ReactNode }) {
           <Link href="/zomidictionary" className="shell-topbar-search-btn" aria-label="Search the dictionary">
             <IconSearch size={18} />
           </Link>
-          <Link
-            href="/workspace"
-            className={`shell-user-link${isActive(pathname, "/workspace") ? " active" : ""}`}
-            aria-label="Open my workspace"
-            aria-current={isActive(pathname, "/workspace") ? "page" : undefined}
-          >
-            <span className="shell-user-copy"><strong>My Workspace</strong><small>On this device</small></span>
-            <span className="shell-user-avatar"><IconUser size={20} /></span>
-          </Link>
+          <div className="shell-account-actions">
+            <Link href="/signin">Sign in</Link>
+            <Link href="/signup" className="shell-signup">Sign up</Link>
+          </div>
         </div>
       </header>
 
