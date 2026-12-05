@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
-import BottomNav from "@/components/BottomNav";
-import SidebarNav from "@/components/SidebarNav";
 import { AppearanceSync } from "@/components/AppearanceSelect";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/appearance";
 import { PREFERENCES_BOOT_SCRIPT } from "@/lib/bible/preferences";
@@ -70,8 +68,7 @@ export default function RootLayout({
       </head>
       <body>
         <AppearanceSync />
-        <SidebarNav>{children}</SidebarNav>
-        <BottomNav />
+        {children}
       </body>
     </html>
   );
