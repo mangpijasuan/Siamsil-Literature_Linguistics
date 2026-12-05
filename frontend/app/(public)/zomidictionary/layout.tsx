@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../../dictionary-reference.css";
 
 export const metadata: Metadata = {
   title: "Zomi Dictionary",
