@@ -27,7 +27,7 @@ test("without a site address, nothing is indexed and there is no sitemap", () =>
 
 test("with a site address, robots allows the site, keeps personal pages out, and names the sitemap", () => {
   assert.deepEqual(robotsPolicy("https://siamsil.org"), {
-    rules: { userAgent: "*", allow: "/", disallow: ["/profile", "/workspace", "/api/"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/profile", "/workspace", "/api/", "/studio"] },
     sitemap: "https://siamsil.org/sitemap.xml",
     host: "https://siamsil.org",
   });
